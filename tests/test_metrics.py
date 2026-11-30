@@ -104,7 +104,9 @@ def test_write_reports(tmp_path):
     run = tmp_path / "runs" / "p0-fx-seed0-warm"
     write_jsonl(run / "bundles.jsonl", [_bundle("a", ["a:s1:0"])])
     table = tmp_path / "table.md"
+    (run / "metrics.json").write_text("accuracy metrics from the reader-and-judge harness")
     metrics = write_reports([run], qpath, table)
-    assert (run / "metrics.json").exists()
+    assert (run / "retrieval_metrics.json").exists()
+    assert (run / "metrics.json").read_text().startswith("accuracy")  # never overwritten
     assert "p0-fx-seed0-warm" in table.read_text()
     assert metrics["p0-fx-seed0-warm"]["overall"]["turn_recall@20"] == 1.0
