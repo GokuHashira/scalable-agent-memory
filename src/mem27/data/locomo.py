@@ -6,7 +6,9 @@ Ten two-speaker conversations of 19-32 sessions, 1,986 questions.
 Mapping
 - One history per conversation (history_id = sample_id), shared by all of its questions.
 - One Note per turn: note_id = "<sample>:s<NN>:<turn_idx>", role = the speaker's name, ts = the session
-  date. A shared image is represented by its caption, appended as "[shared image: ...]" (text-only setting).
+  date. The text is "<speaker>: <utterance>": questions name the speakers ("When did Caroline ..."), so who said
+  a turn is part of its content. A shared image is represented by its caption, appended as
+  "[shared image: ...]" (text-only setting).
 - One session-parent Note per session (turn_idx = -1, text = the concatenated turns).
 - question_type from the LoCoMo category: 1 multi-hop, 2 temporal, 3 open-domain, 4 single-hop, 5 adversarial.
 - gold_note_ids = the `evidence` dialogue ids. A few are malformed in the release ("D8:6; D9:17", "D:11:26");
@@ -60,7 +62,8 @@ def evidence_ids(raw: Iterable[str]) -> list[str]:
 def turn_text(turn: dict) -> str:
     text = (turn.get("text") or "").strip()
     caption = (turn.get("blip_caption") or "").strip()
-    return f"{text} [shared image: {caption}]" if caption else text
+    body = f"{text} [shared image: {caption}]" if caption else text
+    return f"{turn['speaker']}: {body}"
 
 
 def convert_sample(sample: dict) -> tuple[list[Note], list[Question], list[dict], int]:
@@ -95,7 +98,7 @@ def convert_sample(sample: dict) -> tuple[list[Note], list[Question], list[dict]
                     metadata={**meta, "dia_id": turn["dia_id"]},
                 )
             )
-        parent = "\n".join(f"{turn['speaker']}: {turn_text(turn)}" for turn in turns)
+        parent = "\n".join(turn_text(turn) for turn in turns)
         notes.append(
             Note(
                 note_id=f"{history}:{sid}:-1",

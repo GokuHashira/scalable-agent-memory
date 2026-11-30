@@ -47,7 +47,7 @@ def test_convert_sample_maps_turns_questions_and_abstention():
     parents = [n for n in notes if n.turn_idx < 0]
     assert [n.note_id for n in turns] == ["conv-1:s01:0", "conv-1:s01:1", "conv-1:s02:0"]
     assert len(parents) == 2  # the empty third session produces nothing
-    assert turns[1].text == "Nice! [shared image: a photo of a dog]" and turns[1].role == "Ben"
+    assert turns[1].text == "Ben: Nice! [shared image: a photo of a dog]" and turns[1].role == "Ben"
     assert parents[0].text.startswith("Ana: I adopted") and turns[2].ts == "2023-06-21T09:05:00"
 
     single, temporal, multi, adversarial = questions

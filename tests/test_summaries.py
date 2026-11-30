@@ -35,3 +35,25 @@ def test_dedup_and_single_turn_session():
     assert summaries["a"].source_note_ids == ["h:a:0"]
     assert summaries["a"].text == "user: only turn"
     assert summaries["b"].source_note_ids == ["h:b:0", "h:b:1"]  # first == longest user, deduplicated
+
+
+def test_sessions_without_a_user_role_use_the_longest_turn_of_any_speaker():
+    from mem27.retrieval.summaries import build_extractive_summaries
+    from mem27.schema import Note
+
+    turns = [
+        Note(
+            note_id=f"h:s:{i}",
+            history_id="h",
+            session_id="s",
+            turn_idx=i,
+            role=role,
+            text=text,
+            ts="2024-01-01T00:00:00",
+        )
+        for i, (role, text) in enumerate(
+            [("Ana", "hi"), ("Ben", "a much longer turn about the trip to Oslo"), ("Ana", "ok"), ("Ben", "bye")]
+        )
+    ]
+    summary = build_extractive_summaries(turns, created_ts="2024-01-01T00:00:00")[0]
+    assert summary.source_note_ids == ["h:s:0", "h:s:1", "h:s:3"]

@@ -1,7 +1,8 @@
 """Extractive session summaries for the midterm (research R7); LLM summaries replace them post-midterm.
 
 A summary is the session's first turn, last turn and longest user turn (deduplicated, in turn order), so it is
-cheap, deterministic and traceable back to its sources.
+cheap, deterministic and traceable back to its sources. Datasets without a "user" role (LoCoMo names its two
+speakers) use the longest turn of any speaker instead.
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ SUMMARY_KIND = "extractive"
 
 
 def _pick(turns: list[Note]) -> list[Note]:
-    user_turns = [n for n in turns if n.role == "user"]
+    user_turns = [n for n in turns if n.role == "user"] or turns
     picks = [turns[0], turns[-1]]
     if user_turns:
         picks.append(max(user_turns, key=lambda n: (len(n.text), -n.turn_idx)))
