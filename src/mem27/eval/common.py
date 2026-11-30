@@ -82,8 +82,10 @@ def days_before(ts: str, ref: str | None) -> str:
 
 
 def _with_role(role: str, text: str) -> str:
-    """'role: text', unless the note text already starts with its speaker (LoCoMo notes carry the name)."""
-    return text if text.startswith(f"{role}: ") else f"{role}: {text}"
+    """'role: text', unless the note text already starts with its speaker (LoCoMo notes carry the name) or the
+    passage is a derived memory ("[memory] ..."), which is a statement about the conversation, not a quoted
+    turn, and must not be attributed to the speaker of the turn it was extracted from."""
+    return text if text.startswith((f"{role}: ", "[memory] ")) else f"{role}: {text}"
 
 
 def format_history(note_ids: list[str], passages: list[str], idx: NoteIndex | None,

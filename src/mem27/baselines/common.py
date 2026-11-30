@@ -212,3 +212,107 @@ def make_bundle(
 
 def per_turn(total: dict[str, float], turns: int) -> dict[str, float]:
     return {f"{name}_per_turn": value / turns for name, value in total.items()} if turns else {}
+
+
+class _CountingCompletions:
+    def __init__(self, inner: Any, usage: Usage, model: str):
+        self._inner, self._usage = inner, usage
+        self._extra_body = extra_body_for(model) or {}
+        self._headroom = 1024 if "gpt-oss" in model.lower() else 0
+
+    def create(self, **kwargs: Any) -> Any:
+        if self._extra_body:
+            kwargs["extra_body"] = {**self._extra_body, **(kwargs.get("extra_body") or {})}
+        if self._headroom and kwargs.get("max_tokens"):
+            kwargs["max_tokens"] += self._headroom
+        began = time.perf_counter()
+        reply = self._inner.create(**kwargs)
+        usage = getattr(reply, "usage", None)
+        self._usage.add(
+            llm_calls=1,
+            llm_prompt_tokens=getattr(usage, "prompt_tokens", 0) or 0,
+            llm_completion_tokens=getattr(usage, "completion_tokens", 0) or 0,
+            llm_seconds=time.perf_counter() - began,
+        )
+        return reply
+
+
+class CountingClient:
+    """Wraps an `openai.OpenAI` client owned by a third-party memory library so every chat completion is counted.
+
+    It also applies the frozen setup's per-model request settings (thinking off for Qwen3, low reasoning effort
+    and output headroom for gpt-oss), which those libraries do not know about. Everything else is delegated.
+    """
+
+    def __init__(self, client: Any, usage: Usage, model: str):
+        self._client = client
+        self.chat = type("Chat", (), {})()
+        self.chat.completions = _CountingCompletions(client.chat.completions, usage, model)
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._client, name)
+
+
+class FakeOpenAIServer:
+    """A tiny OpenAI-compatible HTTP server for tests: GET /v1/models and POST /v1/chat/completions.
+
+    `responder(messages) -> str` produces the reply text; token usage is reported as word counts. Use it as a
+    context manager; `url` is the base URL to hand to a client.
+    """
+
+    def __init__(self, responder: Any, model: str = "fake-model"):
+        import http.server
+
+        outer = self
+        self.model, self.requests = model, 0
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *args: Any) -> None:  # keep test output quiet
+                pass
+
+            def _send(self, payload: dict[str, Any]) -> None:
+                body = json.dumps(payload).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_GET(self) -> None:  # noqa: N802 - http.server naming
+                self._send({"object": "list", "data": [{"id": outer.model, "object": "model"}]})
+
+            def do_POST(self) -> None:  # noqa: N802
+                request = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+                messages = request.get("messages", [])
+                text = responder(messages)
+                with outer._lock:
+                    outer.requests += 1
+                prompt_tokens = sum(len(str(m.get("content", "")).split()) for m in messages)
+                self._send(
+                    {
+                        "id": "fake",
+                        "object": "chat.completion",
+                        "model": outer.model,
+                        "choices": [
+                            {"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": text}}
+                        ],
+                        "usage": {
+                            "prompt_tokens": prompt_tokens,
+                            "completion_tokens": len(text.split()),
+                            "total_tokens": prompt_tokens + len(text.split()),
+                        },
+                    }
+                )
+
+        self._lock = threading.Lock()
+        self._server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.url = f"http://127.0.0.1:{self._server.server_address[1]}/v1"
+        self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
+
+    def __enter__(self) -> FakeOpenAIServer:
+        self._thread.start()
+        return self
+
+    def __exit__(self, *exc: Any) -> None:
+        self._server.shutdown()
+        self._server.server_close()

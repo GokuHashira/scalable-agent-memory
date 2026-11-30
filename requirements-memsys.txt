@@ -1,0 +1,15 @@
+# Third-party memory systems run by mem27.baselines (separate environment; see scripts/run_mem0_frozen.py).
+# Create it next to the main environment and run the adapters with its interpreter and PYTHONPATH=src:.
+mem0ai==2.2.1
+spacy>=3.8
+en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
+fastembed                 # Mem0's BM25 encoder (Qdrant/bm25); set FASTEMBED_CACHE_PATH to a pre-downloaded copy offline
+qdrant-client
+faiss-cpu
+sentence-transformers>=3.0
+transformers>=4.51        # Qwen3-Embedding
+openai>=1.40
+rank-bm25
+tiktoken
+pyyaml
+numpy
