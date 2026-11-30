@@ -1,0 +1,11 @@
+I will give you excerpts from a long-running conversation between two people, in chronological order with the date of each session. Please answer the question based on the relevant excerpts. Answer the question step by step: first extract all the relevant information from the excerpts (note who said it and the session date of each piece), then reason over it to get the answer. Use the session dates to work out when things happened (for example, "yesterday" in a session dated 8 May 2023 means 7 May 2023). If a fact changed over time, use the most recent value. If the conversation does not contain the information needed to answer, say that the information is not available.
+
+
+Conversation excerpts:
+
+{history}
+
+Current Date: {question_date}
+Question: {question}
+
+Reason step by step, then give the answer on the last line as "Final answer: <answer>".
