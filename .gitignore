@@ -8,6 +8,7 @@ data/lme_s/
 data/lme_s_raw/
 data/lme_s_k/
 data/locomo/
+data/synth_*/
 data/_audit/
 data/*/index/
 runs/
