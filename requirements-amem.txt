@@ -1,0 +1,24 @@
+# A-Mem (Xu et al., 2025) run by mem27.baselines.amem_frozen (separate environment: scratch.cmsc848n/envs/amem).
+# Run the adapter with that environment's interpreter and PYTHONPATH=src:.
+#
+# Two implementations by the paper's authors are supported (--impl):
+#   library  the `agentic_memory` package from github.com/agiresearch/A-mem, pinned to a commit below;
+#   paper    memory_layer.py from github.com/WujiangXu/AgenticMemory (the code behind the paper's LoCoMo numbers).
+#            It is not an installable package: scripts/slurm/build_local_amem.sh checks it out at commit
+#            f9a173dec325d84fcc97e7828775c7b241c33466 into <environment>/amem_paper.
+agentic-memory @ git+https://github.com/agiresearch/A-mem@ceffb860f0712bbae97b184d440df62bc910ca8d
+chromadb>=0.4.22          # the library's vector store (in memory; given our embeddings, never its own model)
+litellm>=1.16.11          # imported by both implementations; set LITELLM_LOCAL_MODEL_COST_MAP=True offline
+nltk>=3.8.1               # imported by both; its tokenizer data is not needed on the code paths used
+scikit-learn>=1.3.2
+requests
+# what mem27 itself needs in this environment
+faiss-cpu
+sentence-transformers>=3.0
+transformers>=4.51        # Qwen3-Embedding
+openai>=1.40
+rank-bm25
+tiktoken
+pyyaml
+numpy
+pytest

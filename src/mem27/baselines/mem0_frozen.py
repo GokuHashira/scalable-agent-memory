@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import os
 import threading
 import time
@@ -140,6 +141,47 @@ def make_memory(
     return memory, embedder
 
 
+class DroppedResponses(logging.Handler):
+    """Counts the writer responses Mem0 could not parse and therefore stored nothing for.
+
+    Mem0 logs these ("Error parsing extraction response") and carries on, so they never surface as a failed
+    add. `add` runs in the caller's thread, so counts are kept per thread: one history, one thread.
+    """
+
+    def __init__(self) -> None:
+        super().__init__(level=logging.ERROR)
+        self._counts: dict[int, int] = {}
+        self._lock = threading.Lock()
+
+    def emit(self, record: logging.LogRecord) -> None:
+        if record.getMessage().startswith("Error parsing extraction response"):
+            with self._lock:
+                self._counts[record.thread or 0] = self._counts.get(record.thread or 0, 0) + 1
+
+    def here(self) -> int:
+        with self._lock:
+            return self._counts.get(threading.get_ident(), 0)
+
+
+DROPPED = DroppedResponses()
+
+
+def checkpoint_key(
+    history: str, turns: int, questions: int, model: str, encoder: str, store: str, config: dict[str, Any]
+) -> dict[str, Any]:
+    """What a saved history must match to be reused instead of ingested again."""
+    return {
+        "history_id": history,
+        "turns": turns,
+        "questions": questions,
+        "writer_model": model,
+        "encoder": encoder,
+        "store": store,
+        "budget_tokens": config["budget_tokens"],
+        "max_results": config["max_results"],
+    }
+
+
 def run_history(
     history: str,
     notes: list[Note],
@@ -155,6 +197,7 @@ def run_history(
     memory, embedder = make_memory(args.store, out / "stores" / history, args.base_url, model, encoder, dims, usage)
     began = time.perf_counter()
     stored = failed = 0
+    dropped_before = DROPPED.here()
     for note in notes:
         date = note.metadata.get("date_raw") or note.ts
         message = {"role": "user", "name": note.role, "content": f"[{date}] {turn_text(note)}"}
@@ -173,6 +216,7 @@ def run_history(
         "embedded_texts": embedder.texts,
         "memories_stored": stored,
         "failed_adds": failed,
+        "dropped_responses": DROPPED.here() - dropped_before,
         "build_seconds": build_seconds,
     }
     bundles = []
@@ -230,9 +274,26 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     results: dict[str, tuple[list[dict[str, Any]], dict[str, Any]]] = {}
     lock = threading.Lock()
 
+    logging.getLogger("mem0.memory.main").addHandler(DROPPED)
+    partial = out / "partial"  # one file per finished history: a job that dies mid-ingest loses only what was running
+    partial.mkdir(exist_ok=True)
+
     def work(history: str) -> None:
         turns = notes[history][: args.limit_turns]
-        bundles, info = run_history(history, turns, questions.get(history, []), args, model, encoder, dims, config, out)
+        asked = questions.get(history, [])
+        key = checkpoint_key(history, len(turns), len(asked), model, encoder.name, args.store, config)
+        saved = partial / f"{history}.json"
+        reused = False
+        if saved.exists():
+            previous = json.loads(saved.read_text())
+            reused = previous.get("key") == key
+        if reused:
+            bundles, info = previous["bundles"], previous["info"]
+        else:
+            bundles, info = run_history(history, turns, asked, args, model, encoder, dims, config, out)
+            scratch = saved.with_suffix(".tmp")
+            scratch.write_text(json.dumps({"key": key, "bundles": bundles, "info": info}))
+            scratch.replace(saved)
         with lock:
             results[history] = (bundles, info)
             cost = info["cost"]
@@ -240,7 +301,8 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
                 f"{time.strftime('%H:%M:%S')} {history}: {info['turns']} turns, {cost['llm_calls']:.0f} LLM calls, "
                 f"{cost['llm_prompt_tokens'] + cost['llm_completion_tokens']:.0f} LLM tokens, "
                 f"{cost['memories_stored']} memories, {cost['failed_adds']} failed adds, "
-                f"{cost['build_seconds']:.0f}s",
+                f"{cost.get('dropped_responses', 0)} dropped responses, {cost['build_seconds']:.0f}s"
+                + (" (reused from checkpoint)" if reused else ""),
                 flush=True,
             )
 
