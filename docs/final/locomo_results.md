@@ -26,12 +26,65 @@ available). Differences are paired, with 95% bootstrap CIs from 10,000 resamples
   the gold-evidence ceiling.
 - Retrieval beats reading the recent history: hybrid with 716 tokens is 9.6 points above the most recent 16K
   tokens.
-- Accuracy includes the adversarial questions, which is why random turns reach 24%. A per-type table and the
-  whole-history baseline (about 20K tokens per conversation) are still to be added.
+- Accuracy includes the adversarial questions, which is why random turns reach 24%; see the per-type table
+  below.
 - Turn recall@20 is not reported for the full-history bundles: they hold hundreds of turns in recency order,
   so the first 20 say nothing about coverage.
 
 Raw paired comparisons, including per question type: `accuracy_locomo_vs_hybrid.md`.
+
+## Accuracy by question type, and the whole-history baseline
+
+The whole-history baseline gives the reader the entire conversation (20,752 tokens on average, nothing
+truncated). Overall it scores 58.0, which is 3.5 points below hybrid [−6.2, −0.8] at 29 times the tokens.
+
+| Evidence given to the reader | All | single-hop (n=673) | multi-hop (n=225) | temporal (n=257) | open-domain (n=77) | adversarial (n=357) | answerable only (n=1,232) |
+|---|---|---|---|---|---|---|---|
+| Gold evidence turns | 76.9 | 79.0 | 54.7 | 68.9 | 42.9 | 100.0 | 70.2 |
+| All-Mem, 20 turns | 63.6 | 71.2 | 41.8 | 61.9 | 42.9 | 68.6 | 62.1 |
+| One-hop | 63.3 | 73.1 | 34.2 | 61.9 | 42.9 | 68.6 | 61.8 |
+| Dense | 62.7 | 69.5 | 40.4 | 63.4 | 35.1 | 69.2 | 60.8 |
+| Bounded traversal | 62.3 | 73.6 | 30.2 | 58.8 | 35.1 | 69.7 | 60.1 |
+| Hybrid | 61.5 | 70.6 | 37.3 | 58.8 | 39.0 | 66.4 | 60.1 |
+| All-Mem, 10 turns | 58.9 | 65.2 | 32.0 | 58.8 | 33.8 | 69.5 | 55.8 |
+| Whole history (20.7K tokens) | 58.0 | 73.7 | 39.1 | 56.8 | 36.4 | 45.7 | 61.5 |
+| BM25 | 54.2 | 60.8 | 21.3 | 50.2 | 26.0 | 71.4 | 49.2 |
+| Recent 16K tokens | 51.9 | 62.1 | 31.1 | 44.0 | 27.3 | 56.9 | 50.5 |
+| Summary-first | 44.1 | 39.4 | 20.9 | 39.7 | 29.9 | 73.9 | 35.5 |
+| Recent 2K tokens | 27.4 | 12.2 | 7.6 | 5.8 | 18.2 | 86.0 | 10.4 |
+| Random turns | 24.1 | 6.1 | 3.1 | 1.9 | 14.3 | 89.4 | 5.2 |
+
+- **On answerable questions the whole history matches retrieval** (61.5 against 60.1–62.1 for the embedding
+  plans). Its overall deficit comes entirely from the adversarial questions: with the whole conversation in
+  context the reader declines only 45.7% of the time, against 66–70% with a retrieved bundle. More context
+  makes the reader answer when it should not.
+- **The gold-evidence ceiling on answerable questions is 70.2**, not 76.9: adversarial questions have no gold
+  evidence, so their gold bundle is empty and the reader always declines. The headroom between retrieval and
+  gold on answerable questions is about 8–10 points.
+- **Multi-hop is where every system is weakest** (30–42 with retrieval, 54.7 with gold evidence).
+- **Bundles with little relevant evidence score high on adversarial questions for the wrong reason** (random
+  turns 89.4, recent 2K tokens 86.0): the reader declines because it has nothing to go on. Adversarial accuracy
+  must be read together with answerable accuracy.
+
+Raw comparison for the whole-history baseline: `accuracy_locomo_fullhist_vs_hybrid.md`.
+
+## Controls: hybrid + reranker and hybrid + MMR
+
+Both reorder hybrid's top-50 fused candidates and run under the same budget (`mem27.retrieval.controls`).
+
+| Plan | Accuracy | Δ vs hybrid [95% CI] | Turn recall@20 | Δ turn recall [95% CI] | p95 ms |
+|---|---|---|---|---|---|
+| Hybrid | 61.5 | — | 75.1 | — | 18.7 |
+| Hybrid + cross-encoder rerank (`ms-marco-MiniLM-L-6-v2`) | 63.2 | +1.8 [−0.5, +4.0] | 80.3 | +5.2 [+3.8, +6.6] | 30.7 |
+| Hybrid + MMR (λ = 0.7) | 63.3 | +1.8 [−0.4, +4.2] | 76.4 | +1.3 [−0.5, +3.0] | 19.4 |
+
+- The reranker improves evidence recall significantly (+5.2 points of turn recall@20) for 12 ms more p95
+  latency; the accuracy gain (+1.8) is not significant at this sample size.
+- MMR changes neither recall nor accuracy significantly.
+- Neither control separates from dense, one-hop or bounded traversal on accuracy (reranker against dense:
+  +0.6 [−1.6, +2.8]).
+
+Raw comparison: `accuracy_locomo_controls_vs_hybrid.md`; recall for all plans: `retrieval_table_locomo_with_controls.md`.
 
 ## All-Mem against dense retrieval
 
