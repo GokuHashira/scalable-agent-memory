@@ -27,3 +27,11 @@ links:
   semantic_k: 5
 parent_note_tokens: 64
 warmup_queries: 20
+controls:                            # strong non-learned controls on hybrid candidates (mem27.retrieval.controls)
+  rerank:
+    model: cross-encoder/ms-marco-MiniLM-L-6-v2
+    depth: 50                        # fused candidates rescored per query
+    max_length: 512                  # tokens per (question, turn) pair; longer turns are truncated
+  mmr:
+    lambda: 0.7
+    depth: 50
