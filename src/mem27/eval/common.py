@@ -81,6 +81,11 @@ def days_before(ts: str, ref: str | None) -> str:
     return f", {d} {unit} before the current date" if d > 0 else f", {-d} {unit} after the current date"
 
 
+def _with_role(role: str, text: str) -> str:
+    """'role: text', unless the note text already starts with its speaker (LoCoMo notes carry the name)."""
+    return text if text.startswith(f"{role}: ") else f"{role}: {text}"
+
+
 def format_history(note_ids: list[str], passages: list[str], idx: NoteIndex | None,
                    order: str = "chrono", question_date: str | None = None, date_hints: bool = False) -> str:
     """Render a bundle for the reader.
@@ -104,7 +109,7 @@ def format_history(note_ids: list[str], passages: list[str], idx: NoteIndex | No
     if order == "rank":
         out = []
         for ts, sid, turn, role, date, text, rank in rows:
-            body = text if role == "session" else f"{role}: {text}"
+            body = text if role == "session" else _with_role(role, text)
             hint = days_before(ts, question_date) if date_hints else ""
             out.append(f"### Excerpt {rank + 1} (session date: {date}{hint})\n{body}")
         return "\n\n".join(out)
@@ -121,7 +126,7 @@ def format_history(note_ids: list[str], passages: list[str], idx: NoteIndex | No
             else:
                 if prev is not None and turn != prev + 1:
                     lines.append("...")
-                lines.append(f"{role}: {text}")
+                lines.append(_with_role(role, text))
             prev = turn
         hint = days_before(rs[0][0], question_date) if date_hints else ""
         blocks.append(f"### Session {k + 1} (date: {rs[0][4]}{hint})\n" + "\n".join(lines))
