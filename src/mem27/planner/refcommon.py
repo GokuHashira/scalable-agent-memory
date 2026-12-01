@@ -24,7 +24,9 @@ def _encoder():
 
 
 def count_tokens(text: str) -> int:
-    return len(_encoder().encode(text))
+    # disallowed_special=(): text that happens to contain a special-token string (e.g. "<|endoftext|>" in two
+    # LongMemEval turns) is counted as ordinary text instead of raising.
+    return len(_encoder().encode(text, disallowed_special=()))
 
 
 def passage_text(role: str, text: str) -> str:
