@@ -23,6 +23,7 @@ are paired bootstrap, 10,000 resamples, 95% intervals. Cost is per ingested turn
 | All-Mem, paper setting (10 turns) | Qwen3-32B | 58.3 | | 66.5 | 390 | 0.095 | 102 | 1.01 | 0.28 |
 | Mem0 | Qwen3-8B | 60.9 | −1.8 [−4.3, +0.8] | 76.4 | 573 | 1.0 | 9,033 | 5.85 | 1.87 |
 | Mem0 | gpt-oss-20b | 60.9 | −1.8 [−4.4, +0.8] | 74.3 | 588 | 1.0 | 8,865 | 5.80 | 3.95 |
+| Mem0 | Qwen3-32B | 64.6 | +1.9 [−0.7, +4.4] | 77.0 | 615 | 1.0 | 9,112 | 6.61 | 4.52 |
 | A-Mem, authors' retrieval | Qwen3-8B | 53.2 | −9.4 [−11.9, −7.0] | 56.4 | 1,979 | 2.0 | 1,892 | 4.93 | 3.79 |
 | A-Mem, authors' retrieval, repeat run | Qwen3-8B | 54.5 | −8.2 [−10.8, −5.7] | 57.3 | 1,976 | 2.0 | 1,878 | 4.93 | 4.17 |
 | A-Mem, direct hits only (same memory as the repeat run) | Qwen3-8B | 56.5 | −6.2 [−8.6, −3.8] | 65.9 | 1,964 | 2.0 | 1,878 | 4.93 | 4.17 |
@@ -34,7 +35,13 @@ serves the writer; they are comparable across rows of this table, not across har
 
 Observations
 
-- No system is better than dense retrieval. All-Mem at the same budget is statistically indistinguishable from
+- Mem0 is the one system a larger writer helps. With Qwen3-32B it reaches 64.6: +3.7 [+1.3, +6.0] over Mem0
+  with Qwen3-8B, a difference outside the run-to-run noise, with 30% more memories stored (10,006 against
+  7,716). Against dense retrieval that is +1.9 [−0.7, +4.4], not a resolved difference, with turn recall +2.4
+  [+0.1, +4.7], at about 9,100 LLM tokens per ingested turn. The 20B writer (gpt-oss-20b, a different model
+  family) gave no gain, so the effect is not monotone in writer size across families. 116 of 5,882 responses
+  from the 32B writer were unparseable and dropped (2.0%; 8B: 0.7%, 20B: none).
+- No system is resolved as better than dense retrieval. All-Mem at the same budget is statistically indistinguishable from
   it, Mem0 is 1.8 points lower with an interval that includes zero, A-Mem is 9.4 points lower.
 - A stronger writer changes what the systems do, not how well they answer. With gpt-oss-20b All-Mem's
   consolidation executed 40 operations in ten conversations (38 merges, 2 updates) against 1 with Qwen3-8B (and 63
