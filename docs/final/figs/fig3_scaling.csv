@@ -1,0 +1,12 @@
+panel,series,notes,mean,runs
+latency_p50_ms,HNSW,10000,17.227,3
+latency_p50_ms,HNSW,50000,18.36,1
+latency_p50_ms,HNSW,100000,18.743,3
+latency_p50_ms,exact search,10000,17.746,3
+latency_p50_ms,exact search,100000,30.621,3
+hnsw_recall_at_10_pct,end of stream,10000,86.74,3
+hnsw_recall_at_10_pct,end of stream,50000,79.74,1
+hnsw_recall_at_10_pct,end of stream,100000,77.15,3
+hnsw_recall_at_10_pct,start of stream,10000,89.27,3
+hnsw_recall_at_10_pct,start of stream,50000,81.16,1
+hnsw_recall_at_10_pct,start of stream,100000,80.91,3

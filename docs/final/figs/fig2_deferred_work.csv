@@ -1,0 +1,15 @@
+plan,notes,policy,work_ms_per_update_mean,seeds
+bounded,10000,R0,17.79,3
+bounded,10000,R1,17.783,3
+bounded,10000,R2,17.769,3
+bounded,50000,R0,23.29,1
+bounded,100000,R0,30.521,3
+bounded,100000,R1,30.74,3
+bounded,100000,R2,30.599,3
+summary_first,10000,R0,34.086,3
+summary_first,10000,R1,17.483,3
+summary_first,10000,R2,17.262,3
+summary_first,50000,R0,32.602,1
+summary_first,100000,R0,33.684,3
+summary_first,100000,R1,16.9,3
+summary_first,100000,R2,16.992,3
