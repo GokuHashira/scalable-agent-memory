@@ -1,0 +1,70 @@
+# LLM-maintained memory systems on the frozen setup
+
+Status: Dec 1, 2026. All-Mem on the LongMemEval_S subset, A-Mem with direct hits only, and the 32B-writer runs
+are still to be added.
+
+Setup: embedder `Qwen/Qwen3-Embedding-0.6B`, reader `Qwen/Qwen3-8B` (non-thinking, greedy), judge
+`openai/gpt-oss-20b`, 2,048 retrieved tokens and at most 20 results. Every system ingests whole histories turn
+by turn, stops at retrieval and writes `bundles.jsonl`; the same reader and judge score every row. Differences
+are paired bootstrap, 10,000 resamples, 95% intervals. Cost is per ingested turn.
+
+## LoCoMo (10 conversations, 5,882 turns; 1,589 test questions, turn recall on the 1,230 with gold turns)
+
+| Evidence source | Writer | Accuracy | vs dense [95% CI] | Turn recall@20 | Evidence tokens | LLM calls / turn | LLM tokens / turn | Embedded texts / turn | Seconds / turn |
+|---|---|---|---|---|---|---|---|---|---|
+| Gold evidence turns | — | 76.9 | | 100.0 | 58 | | | | |
+| Dense retrieval | — | 62.7 | | 74.6 | 738 | 0 | 0 | 1.0 | |
+| Hybrid retrieval | — | 61.5 | −1.2 [−3.6, +1.1] | 75.1 | 716 | 0 | 0 | 1.0 | |
+| All-Mem, 20-turn budget | Qwen3-8B | 63.6 | +0.9 [−0.6, +2.3] | 74.6 | 738 | 0.084 | 98 | 1.00 | 0.14 |
+| All-Mem, 20-turn budget | gpt-oss-20b | 62.3 | −0.4 [−2.0, +1.1] | 74.3 | 735 | 0.091 | 116 | 1.01 | 0.17 |
+| All-Mem, paper setting (10 turns) | Qwen3-8B | 58.9 | | 66.1 | 377 | 0.084 | 98 | 1.00 | 0.14 |
+| All-Mem, paper setting (10 turns) | gpt-oss-20b | 58.8 | | 66.1 | 386 | 0.091 | 116 | 1.01 | 0.17 |
+| Mem0 | Qwen3-8B | 60.9 | −1.8 [−4.3, +0.8] | 76.4 | 573 | 1.0 | 9,033 | 5.85 | 1.87 |
+| Mem0 | gpt-oss-20b | 60.9 | −1.8 [−4.4, +0.8] | 74.3 | 588 | 1.0 | 8,865 | 5.80 | 3.95 |
+| A-Mem, authors' retrieval | Qwen3-8B | 53.2 | −9.4 [−11.9, −7.0] | 56.4 | 1,979 | 2.0 | 1,892 | 4.93 | 3.79 |
+
+Seconds per turn are wall time inside the adapter with ten histories ingested in parallel on one H100 that also
+serves the writer; they are comparable across rows of this table, not across hardware.
+
+Observations
+
+- No system is better than dense retrieval. All-Mem at the same budget is statistically indistinguishable from
+  it, Mem0 is 1.8 points lower with an interval that includes zero, A-Mem is 9.4 points lower.
+- A stronger writer changes what the systems do, not how well they answer. With gpt-oss-20b All-Mem's
+  consolidation executed 40 operations in ten conversations (38 merges, 2 updates) against 1 with Qwen3-8B, and
+  Mem0 had no failed writes against 20 failed adds and 39 unparseable responses with Qwen3-8B. Accuracy moved by
+  −1.3 [−2.8, +0.3] for All-Mem and 0.0 [−2.5, +2.5] for Mem0.
+- All-Mem with a 20-turn budget returns the same evidence set as dense retrieval for 1,894 of 1,986 questions.
+- A-Mem's low recall comes from its retrieval, not from the budget: per question it returns 45 notes of which 31
+  were reached by following links from a hit, in the order hit, its links, next hit; about 6 direct hits fit in
+  a 20-note bundle. A second bundle set with direct hits only is being run from the same memory.
+
+Deviations from the authors' settings, the same for every system unless noted: the question itself is the
+retrieval query (A-Mem's agent first asks an LLM for keywords); 20 results (A-Mem and All-Mem default to 10;
+All-Mem is reported at both); writer temperature 0 (A-Mem's default is 0.7); open-weight writers of 8B and 20B
+parameters where the papers used GPT-4o-class models, so these numbers are not comparable with the papers'.
+
+## LongMemEval_S, 100-question subset (stratified by question type, seed 0; 100 histories, 49,111 turns)
+
+Question ids: `docs/final/lme_s_100_ids.txt`. Simple-plan rows are the same 100 questions taken from the runs
+on all 400 test questions; the subset is easier than the full test set (dense 84.0 here, 76.2 on all 400).
+
+| Evidence source | Writer | Accuracy | vs dense [95% CI] | Turn recall@20 | Evidence tokens | LLM tokens / turn | Seconds / turn |
+|---|---|---|---|---|---|---|---|
+| Gold evidence turns | — | 89.0 | | 100.0 | 177 | | |
+| Dense retrieval | — | 84.0 | | 98.2 | 1,548 | 0 | |
+| Bounded | — | 84.0 | | 97.0 | 1,740 | 0 | |
+| Hybrid retrieval | — | 82.0 | | 93.0 | 1,794 | 0 | |
+| BM25 | — | 76.0 | | 82.0 | 1,861 | 0 | |
+| Mem0 | Qwen3-8B | 71.0 | −13.0 [−23.0, −3.0] | 91.1 | 702 | 9,536 | 5.28 |
+
+Mem0 ingestion here: 49,111 LLM calls, 459 million prompt and 8.9 million completion tokens, 107,909 memories,
+372 failed adds and 392 unparseable responses (0.8% each), 4 h 16 min on one H100 including reading and judging.
+With 100 questions the minimum detectable difference at 80% power is about 15 points, so only large gaps are
+resolved on this subset.
+
+## Runs
+
+`runs/allmem-locomo`, `runs/allmem_k20-locomo`, `runs/allmem-gptoss20b-locomo`, `runs/allmem_k20-gptoss20b-locomo`,
+`runs/mem0-locomo`, `runs/mem0-gptoss20b-locomo`, `runs/amem-locomo`, `runs/mem0-lme_s_100`; each holds
+`bundles.jsonl`, `answers.jsonl`, `metrics.json` and `maintenance.json`.
