@@ -59,6 +59,7 @@ from mem27.retrieval.encoder import make_encoder  # noqa: E402
 from mem27.schema import Note, write_jsonl  # noqa: E402
 
 PLAN = "mem0"
+MAX_FAILED_ADDS_IN_A_ROW = 25  # isolated failures are counted; a run of them means the writer is unreachable
 MEMORY_MARK = "[memory] "  # tells the reader's renderer that a passage is a derived memory, not a quoted turn
 
 
@@ -196,7 +197,7 @@ def run_history(
     usage = Usage()
     memory, embedder = make_memory(args.store, out / "stores" / history, args.base_url, model, encoder, dims, usage)
     began = time.perf_counter()
-    stored = failed = 0
+    stored = failed = in_a_row = 0
     dropped_before = DROPPED.here()
     for note in notes:
         date = note.metadata.get("date_raw") or note.ts
@@ -206,8 +207,15 @@ def run_history(
                 [message], user_id=history, metadata={"note_id": note.note_id, "ts": note.ts, "created_at": note.ts}
             )
             stored += len(result.get("results", []))
+            in_a_row = 0
         except Exception as exc:  # noqa: BLE001 - a failed add is counted and reported, never silently dropped
             failed += 1
+            in_a_row += 1
+            if in_a_row >= MAX_FAILED_ADDS_IN_A_ROW:
+                raise RuntimeError(
+                    f"{history}: {in_a_row} adds failed in a row (last: {str(exc)[:200]}); the writer endpoint is "
+                    "probably gone, stopping instead of recording a history without memories"
+                ) from exc
             if failed <= 3:
                 print(f"[mem0] {history} {note.note_id}: add failed: {str(exc)[:200]}", flush=True)
     build_seconds = time.perf_counter() - began
