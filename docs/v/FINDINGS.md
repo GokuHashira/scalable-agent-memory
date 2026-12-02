@@ -1,6 +1,6 @@
 # Project 27: what we ran and what we found (as of Dec 2, 6pm)
 
-This file collects every result from V's part of the project in one place: the plan tasks (V1 to V8), the
+This file collects every result from Vinayak's part of the project in one place: the plan tasks (V1 to V8), the
 experiments added after the midterm (N1 to N8), the answers to the midterm review, and the Dec 2 follow-ups
 (X1 to X9) that close the open items on the Dec 3 check-in slides. Details, scripts and per-run tables are in
 `experiments/README.md`, `docs/v/RESPONSE_TO_REVIEW.md` and `docs/v/results/`.
@@ -23,7 +23,7 @@ Every number below uses the same parts unless a row says otherwise.
 | embedder | Qwen3-Embedding-0.6B |
 | reader | Qwen3-8B, non-thinking, greedy |
 | judge | gpt-oss-20b, reasoning low (a second judge, Qwen3-32B-AWQ, agrees on 95.5% of 600 answers, κ = 0.906) |
-| memory writers | Qwen3-8B at temperature 0; also gpt-oss-20b, Qwen3-32B (G) and gpt-oss-120b (X2) |
+| memory writers | Qwen3-8B at temperature 0; also gpt-oss-20b, Qwen3-32B (Gokul) and gpt-oss-120b (X2) |
 | budget | 2,048 retrieved tokens, at most 20 results |
 | data | LoCoMo (1,589 test questions), LongMemEval_S (400 test), LongMemEval_M (~1M tokens per history; 20, 100 and 500 questions) |
 
@@ -59,10 +59,10 @@ Differences are paired over the same questions with 95% bootstrap intervals (10,
 | All-Mem (20 anchors) | Qwen3-8B | 63.3 | +0.9 [−0.5, +2.4] | 98 | Nexus rebuild (G: 63.6) |
 | All-Mem (20 anchors) | gpt-oss-120b | 62.9 | +0.6 [−0.9, +2.0] | 103 | X2 |
 | Mem0 | Qwen3-8B | 62.1 | −0.3 [−3.0, +2.3] | 9,028 | Nexus rebuild (G: 60.9) |
-| Mem0 | Qwen3-32B | 64.6 | +1.9 [−0.7, +4.4] | 9,112 | G |
+| Mem0 | Qwen3-32B | 64.6 | +1.9 [−0.7, +4.4] | 9,112 | Gokul |
 | Mem0 (5 conversations) | gpt-oss-120b | 58.9 | −2.7 [−6.2, +1.0] | 8,827 | X2 |
-| A-Mem, direct hits | Qwen3-8B | 56.5 | −6.2 [−8.6, −3.8] | 1,878 | G |
-| Graphiti | (K's run) | loses to dense | | ~16,000 | K |
+| A-Mem, direct hits | Qwen3-8B | 56.5 | −6.2 [−8.6, −3.8] | 1,878 | Gokul |
+| Graphiti (midterm, 99-question sample, different reader) | Qwen2.5-7B | 0.414 vs 0.475 for the best plan | | about 5.7 LLM calls per stored episode | Kaousheik |
 
 ### LongMemEval_M-20 (20 questions, ~5,000 turns per history)
 
@@ -233,7 +233,7 @@ routing as a negative result.
 - A-Mem on all 20 LongMemEval_M histories finishes around 2am on Dec 3 (14 of 20 scored here).
 - A-Mem with the gpt-oss-120b writer, and Mem0 / A-Mem on the remaining LongMemEval_S histories for X1, were cut
   to finish by Dec 2 evening.
-- The 20-answer human spot check of the judge (V).
+- The 20-answer human spot check of the judge (Vinayak).
 
 ## Where to find things
 

@@ -7,7 +7,7 @@ test split (LongMemEval_S 400 questions, 376 with gold turns; LoCoMo 1,589, 1,23
 differences are paired bootstrap 95% CIs (10,000 resamples).
 
 Sources: `docs/v/results/review_routing.md`, `review_frozen.md`, `test_split.md` (this branch) and
-`docs/final/memory_systems_results.md` on `gkdev` (G's memory-system runs). Scripts are in `experiments/nexus/`.
+`docs/final/memory_systems_results.md` on `gkdev` (Gokul's memory-system runs). Scripts are in `experiments/nexus/`.
 
 ## 1. Is encoder skipping still an open question?
 
@@ -39,13 +39,13 @@ AgentIR's BM25-margin rule is the baseline. BM25 first, dense as the fallback, t
   we tried gets near it. Together with the 5 ms at stake, we treat routing as a careful negative result and
   moved the main question to point 3, as the review suggested.
 
-The session-concentration signal here is the simple version in G's cascade script; K's full signal (task K5) is
+The session-concentration signal here is the simple version in Gokul's cascade script; Kaousheik's full signal (task K5) is
 run through the same script separately.
 
 ## 2. One frozen setup, and how much to trust accuracy
 
 Every number we now report uses the setup above; the old tables with bge-base, Qwen2.5-7B and three dataset
-conversions are no longer quoted (V2 reruns my reference retrievers on Qwen3; G's audit retired the old
+conversions are no longer quoted (V2 reruns my reference retrievers on Qwen3; Gokul's audit retired the old
 baseline numbers).
 
 On the frozen setup the best plan no longer flips in a way that matters:
@@ -63,7 +63,7 @@ summary-first are clearly worse. Dense has the best turn recall on LongMemEval_S
 
 Reader noise, measured directly: among test questions where two plans' bundles both contain every gold session,
 the share where one answer is judged right and the other wrong is 8.5% to 14.1% on LongMemEval_S and 18.2% to
-20.5% on LoCoMo. Even two almost identical dense retrievers (G's plan and my reference retriever, same embedder)
+20.5% on LoCoMo. Even two almost identical dense retrievers (Gokul's plan and my reference retriever, same embedder)
 disagree on 8.5% of such questions. So accuracy differences of a few points between strong plans are not
 resolvable, and routing and retrieval claims rest on recall. The judge is not the main noise source: a second
 judge (Qwen3-32B-AWQ) agrees with gpt-oss-20b on 95.5% of 600 LoCoMo answers (κ = 0.906).
@@ -74,8 +74,8 @@ This is now the main question. Simple plans need no LLM at write time and one em
 memory systems call a writer LLM for every ingested turn. As the alternative we also measured spending the same
 LLM at read time (one or two calls per question: query expansion and listwise reranking).
 
-LoCoMo, 1,589 test questions (memory-system rows from G's runs; read-time rows from mine; the dense baseline is
-62.7 in G's run and 62.4 in mine, same configuration):
+LoCoMo, 1,589 test questions (memory-system rows from Gokul's runs; read-time rows from mine; the dense baseline is
+62.7 in Gokul's run and 62.4 in mine, same configuration):
 
 | evidence source | writer | accuracy | vs dense [95% CI] | writer LLM calls / turn | writer LLM tokens / turn | embedded texts / turn | read-time LLM tokens / question |
 |---|---|---|---|---|---|---|---|
@@ -116,7 +116,7 @@ LongMemEval_M (20 test questions, ~1M tokens per history; `docs/v/results/memsys
 Mem0's bundles contain every gold session as often as dense's do (88% of questions), yet it answers three fewer
 questions, all of them multi-session or temporal. A-Mem has 14 of 20 histories built (6 correct on them, against 9
 for dense and All-Mem and 6 for Mem0); the rest finish on Dec 3;
-Graphiti/Zep on full histories is K's run (K2, K3). With 20 questions the intervals are about ±15 points, so
+Graphiti/Zep on full histories is Kaousheik's run (K2, K3). With 20 questions the intervals are about ±15 points, so
 LongMemEval_M serves as a cost measurement and a sanity check, not as an accuracy comparison.
 
 ### Why simple retrieval is hard to beat: what limits accuracy
@@ -146,6 +146,6 @@ like dense. This is the one setting where maintenance helped. A false sentence w
 
 ## What is still open
 
-- A-Mem on LongMemEval_M (14 of 20 histories built and scored here, the rest on Dec 3), Zep (K).
-- K's own session-concentration signal through the cascade script (K5).
+- A-Mem on LongMemEval_M (14 of 20 histories built and scored here, the rest on Dec 3), Zep (Kaousheik).
+- Kaousheik's own session-concentration signal through the cascade script (K5).
 - The 20-answer human spot check of the judge (V, Dec 2).

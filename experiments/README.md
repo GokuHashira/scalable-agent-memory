@@ -8,7 +8,7 @@ anywhere.
 Point-by-point answers to the midterm review (routing, frozen setup, does LLM-maintained memory pay for itself)
 are in [`docs/v/RESPONSE_TO_REVIEW.md`](../docs/v/RESPONSE_TO_REVIEW.md).
 
-Branch: `vgdev` = `gkdev` (8140014) + my commits. G's code is included because the dataset pipeline and the
+Branch: `vgdev` = `gkdev` (8140014) + my commits. Gokul's code is included because the dataset pipeline and the
 memory-system adapters are his.
 
 ## Setup
@@ -22,7 +22,7 @@ Same frozen setup as the team plan (Nov 30):
 | Judge | openai/gpt-oss-20b, reasoning effort low, LongMemEval judge prompts, `--j2-endpoint ''` |
 | Memory-system writer | Qwen/Qwen3-8B, temperature 0 |
 | Budget | 2,048 retrieved tokens, at most 20 turns |
-| Data | my LongMemEval converter (hashed session ids, 100 dev / 400 test), G's LoCoMo converter |
+| Data | my LongMemEval converter (hashed session ids, 100 dev / 400 test), Gokul's LoCoMo converter |
 | Serving | vLLM 0.11.0, torch 2.8 (cu128), transformers 4.57 |
 
 Unless a table says otherwise, accuracy is over all questions of the dataset (LongMemEval_S: 500, LoCoMo:
@@ -53,7 +53,7 @@ of it is reported. The attention heads (N4) were selected on LongMemEval_S dev o
 | `docs/v/results/RUN_MANIFEST.md` | per run: questions attempted / answered / failed, hardware, Slurm job, command |
 | `docs/v/results/novel/` | haystack-sweep retrieval tables, the distraction split, cascades at LongMemEval_M scale |
 | `docs/v/results/v6/`, `v7/` | failure taxonomy, second-judge agreement and the spot-check sheet |
-| `docs/v/results/V4_install_report.md`, `V5_review.md` | the install report and the review of G's commit |
+| `docs/v/results/V4_install_report.md`, `V5_review.md` | the install report and the review of Gokul's commit |
 
 No data is in the repo. Datasets are rebuilt by the converters; run directories stay on Nexus
 (`/fs/nexus-projects/megascenesdata/mem27_v/runs`, some moved to `/fs/nexus-projects/genwildsplat/vinayakg/mem27_v`).
@@ -101,7 +101,7 @@ Done. The 212 run directories from Zaratan plus `findings.md` and `docs/` are on
 `scripts/vref_retrieve.py` now takes the embedding model and query instruction as options, so the §3.2 to §3.5
 numbers could be rerun on Qwen3-Embedding-0.6B instead of bge-base. LongMemEval_S, all 500 questions:
 
-| retriever (2,048 tokens) | accuracy | Δ vs dense (G's plan) | turn recall@20 | session recall@20 |
+| retriever (2,048 tokens) | accuracy | Δ vs dense (Gokul's plan) | turn recall@20 | session recall@20 |
 |---|---|---|---|---|
 | reference BM25 | 68.0 | −7.8 [−11.8, −3.8] | 0.773 | 0.910 |
 | reference dense (Qwen3) | 75.2 | −0.6 [−3.2, +2.0] | 0.949 | 0.988 |
@@ -114,7 +114,7 @@ Budget sweep (reference hybrid):
 | accuracy | 50.6 | 63.2 | 69.8 | 72.8 | 70.6 | 68.4 |
 | turn recall@20 | 0.573 | 0.726 | 0.817 | 0.884 | 0.912 | 0.917 |
 
-- With Qwen3 the reference dense retriever matches G's dense plan (75.2 vs 75.8), so the harness agrees with
+- With Qwen3 the reference dense retriever matches Gokul's dense plan (75.2 vs 75.8), so the harness agrees with
   his implementation. Session recall@20 is 0.988, against 0.940 for bge-base in findings §3.2 (that table was
   on the 400 test questions, this one on all 500).
 - The §3.5 shape holds on the new embedder: accuracy rises to 2,048 tokens and then falls, even though recall
@@ -130,7 +130,7 @@ in `docs/final/lme_m_20_ids.txt`. Per type: temporal 6, multi-session 5, knowled
 
 ### V4. Six plans on LongMemEval_M-20
 
-`scripts/run_dataset.py` (G's pipeline). Recall table in `docs/v/results/retrieval_table_lme_m_20.md`.
+`scripts/run_dataset.py` (Gokul's pipeline). Recall table in `docs/v/results/retrieval_table_lme_m_20.md`.
 
 | plan | accuracy | turn recall@20 | session recall@20 |
 |---|---|---|---|
@@ -144,7 +144,7 @@ in `docs/final/lme_m_20_ids.txt`. Per type: temporal 6, multi-session 5, knowled
 Hybrid at 45.0 looks bad, but on 20 questions it is noise: on the 100-question LongMemEval_M set used in N1
 (same history length), hybrid is 71.0 and dense 68.0. The 100-question numbers are the ones to use for M.
 
-### V5. Review of G's commit 4793235
+### V5. Review of Gokul's commit 4793235
 
 Approved, details in `docs/v/results/V5_review.md`. `reader_locomo.txt` keeps the chain-of-note structure and
 the `Final answer:` line. The `_with_role` change does not touch LongMemEval rendering: 0 of 270,617
@@ -175,7 +175,7 @@ Q8_0 in llama.cpp, so both versions are quantised.
 
 ### V8. Memory systems on LongMemEval_M-20
 
-G's adapters (`scripts/run_{allmem,mem0,amem}_frozen.py`), one history per task, writer Qwen3-8B on the
+Gokul's adapters (`scripts/run_{allmem,mem0,amem}_frozen.py`), one history per task, writer Qwen3-8B on the
 task's GPU. Install report in `docs/v/results/V4_install_report.md` (both Mem0 and A-Mem run against a local
 endpoint with no OpenAI-only code paths).
 
@@ -189,7 +189,7 @@ All-Mem and Mem0 are finished on all 20 histories (full tables in `docs/v/result
 | Mem0 | 55.0 | −15.0 [−30, +0] | 0.794 | 632 | 9,540 | 167.7 |
 
 All-Mem made about 410 writer calls per history (0.08 per turn, 577K LLM tokens per history) and its
-consolidation did very little: a handful of merges per history, almost no updates or splits. This matches G's
+consolidation did very little: a handful of merges per history, almost no updates or splits. This matches Gokul's
 LoCoMo runs, where All-Mem returned the same evidence set as dense retrieval for 95% of questions.
 
 Mem0 calls the writer once per turn and spends 9,540 tokens each time: 46.3M writer tokens and about 8.4
@@ -199,13 +199,13 @@ and it still answers three fewer questions. The losses are in multi-session (2 o
 reasoning (2 of 6 against 3 of 6), the two types that need several facts and their dates. That fits what the
 extraction step does: it rewrites each turn into short standalone facts, and cross-session detail and dates are
 what get dropped. With 20 questions the interval reaches zero, so this is a direction, not a result. It does
-agree with G's LoCoMo run with the same writer (−1.8 [−4.3, +0.8]).
+agree with Gokul's LoCoMo run with the same writer (−1.8 [−4.3, +0.8]).
 
 A-Mem is still running (see the end).
 
 ## Main-plan tables on Nexus (inputs to V6 and V7)
 
-I regenerated G's LoCoMo and LongMemEval_S six-plan runs on Nexus because his run directories on Zaratan are
+I regenerated Gokul's LoCoMo and LongMemEval_S six-plan runs on Nexus because his run directories on Zaratan are
 not readable from my account. Retrieval numbers match his (LoCoMo dense turn recall@20 0.747 vs 74.6 in
 `docs/final/memory_systems_results.md`).
 
@@ -267,7 +267,7 @@ From the same pipeline runs (`docs/v/results/novel/skip_cascade_hay_kall_dense.m
 AgentIR BM25-margin rule costs 7.8 points of turn recall. On the full M haystack (77 test questions with gold
 turns) it skips 33.8% of query encodings at no measurable loss: +0.000 [−0.039, +0.039]. This is the fixed
 AgentIR threshold (margin ≥ 0.10), not retuned. The oracle could skip
-71.4% and gain +0.052. K's session-concentration signal, tuned on dev, chose to skip nothing at M scale.
+71.4% and gain +0.052. Kaousheik's session-concentration signal, tuned on dev, chose to skip nothing at M scale.
 
 Update, Dec 2 (X4): with all 500 LongMemEval_M questions (376 test questions with gold turns) the same rule skips
 44% and loses 5.6 points [−7.9, −3.4]. The "no loss at M scale" above was a 77-question result and does not hold.
@@ -285,7 +285,7 @@ anything is ever asked. The alternative spends the same 8B model once per questi
 
 | | LoCoMo acc | LoCoMo turn hit@5 | LME_S acc | LME_S turn hit@5 | LLM tokens / question |
 |---|---|---|---|---|---|
-| dense (G's plan) | 61.7 | 0.633 | 75.8 | 0.898 | 0 |
+| dense (Gokul's plan) | 61.7 | 0.633 | 75.8 | 0.898 | 0 |
 | rt_hybrid | 59.5 | 0.616 | 72.8 | 0.885 | 0 |
 | rt_expand | 61.5 | 0.614 | 72.6 | 0.889 | ~300 |
 | rt_rerank | 62.8 | 0.785 | 76.2 | 0.932 | ~2,000 to 3,400 |
@@ -317,7 +317,7 @@ Mean LLM tokens per question (`readtime_cost.json`; `rt_both` includes the expan
 | rt_rerank, 10 / 20 / 80 candidates | 604 / 1,051 / 3,846 prompt | 976 / 1,800 / 6,583 prompt |
 
 Packing: the reranked order is packed with my harness packer (`mem27.eval.packing.pack`, 2,048 tokens, 20 results,
-whole turns; the 72-word cut is only what the reranking call sees). It differs from G's `pack_to_budget` in one way:
+whole turns; the 72-word cut is only what the reranking call sees). It differs from Gokul's `pack_to_budget` in one way:
 the passage that crosses the cap is truncated and kept if at least 32 tokens fit, where `pack_to_budget` stops.
 So these bundles fill a little more of the budget (about 1,980 tokens on LongMemEval_S against 1,570 for dense).
 `rt_hybrid` uses the same packer and is the like-for-like baseline.
@@ -514,7 +514,7 @@ budgets come from one build.
 
 | | slide caveat | what we ran | result |
 |---|---|---|---|
-| X1 | could maintained memory pay off with conflicting facts? | Mem0, A-Mem, All-Mem on G's LongMemEval_S subset, clean vs one planted false sentence | same 50 questions: Mem0 clean 72.0 → poisoned 46.0, dense 92.0 → 44.0; at 4× budget Mem0 keeps 60.0, +16.0 [+4, +30] over poisoned dense. All-Mem (87 questions) behaves like dense (−4.6 [−12.6, +3.4]) |
+| X1 | could maintained memory pay off with conflicting facts? | Mem0, A-Mem, All-Mem on Gokul's LongMemEval_S subset, clean vs one planted false sentence | same 50 questions: Mem0 clean 72.0 → poisoned 46.0, dense 92.0 → 44.0; at 4× budget Mem0 keeps 60.0, +16.0 [+4, +30] over poisoned dense. All-Mem (87 questions) behaves like dense (−4.6 [−12.6, +3.4]) |
 | X2 | open-weight writers only; do we need a stronger one? | All-Mem and Mem0 on LoCoMo with gpt-oss-120b vs a Qwen3-8B rebuild | no gain: All-Mem −0.2 to −0.4, Mem0 −2.2 (5 conversations), none resolved |
 | X3 | is the shared budget fair to memory systems? | every build scored at 2,048 and 8,192 tokens; dense at both | a bigger budget does not help on clean data (dense −6.0 on LongMemEval_S) |
 | X4 | read-time on more data; AgentIR at scale on more than 77 questions | all 500 LongMemEval_M questions in 10 shards | expand + rerank +4.5 [+0.5, +8.5]; AgentIR rule −5.6 recall at 44% skipped |
@@ -544,7 +544,7 @@ should get a new file name for every change, never be replaced in place.
   holds the evidence does not fix the reader.
 - More tokens hurt: 8,192 retrieved tokens is 4.4 points worse than 2,048 (V2 sweep).
 - The skeptic reader prompt barely defends against poisoning.
-- K's session-concentration signal does not skip anything at LongMemEval_M scale after dev tuning.
+- Kaousheik's session-concentration signal does not skip anything at LongMemEval_M scale after dev tuning.
 - Hybrid at 45% on LongMemEval_M-20 is a 20-question artefact; it does not reproduce on 100 questions.
 - Attention-head reranking (N4) ranks the evidence far better but does not raise accuracy.
 - Reading more candidates helps on LoCoMo and not on LongMemEval_S (80 is below 40 there).

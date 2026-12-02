@@ -8,7 +8,8 @@
 \newcommand{\theHalgorithm}{\arabic{algorithm}}
 \usepackage[preprint]{icml2027}
 \usepackage{amsmath}
-\usepackage{amssymb}\usepackage{adjustbox}
+\usepackage{amssymb}
+\usepackage{adjustbox}
 
 % Use a course footer while keeping the official ICML style file intact.
 \makeatletter
@@ -16,21 +17,22 @@
 \makeatother
 
 \newcommand{\ci}[2]{\,[#1,\,#2]}
-\newcommand{\dpm}{$\Delta$}
+\newcommand{\dd}{$\Delta$}
 
-\icmltitlerunning{Does LLM-Maintained Memory Pay for Itself?}
+\icmltitlerunning{Large Memory with Bounded Retrieval and Maintenance Cost}
 
 \begin{document}
 
 \twocolumn[
-  \icmltitle{Does LLM-Maintained Memory Pay for Itself?\\
-             Bounded Retrieval versus Write-Time Maintenance for Long-Term Conversational Memory}
+  \icmltitle{Large Memory with Bounded Retrieval and Maintenance Cost}
   \begin{icmlauthorlist}
     \icmlauthor{Gokulakannan Sakthivel}{umd}
     \icmlauthor{Kaousheik Jayakumar}{umd}
     \icmlauthor{Vinayak Gupta}{umd}
   \end{icmlauthorlist}
-  \icmlaffiliation{umd}{Department of Computer Science, University of Maryland, College Park, MD, USA}
+  \icmlaffiliation{umd}{University of Maryland, College Park, MD, USA}
+  \icmlcorrespondingauthor{Gokulakannan Sakthivel}{gsakthiv@umd.edu}
+  \icmlcorrespondingauthor{Kaousheik Jayakumar}{kajayaku@umd.edu}
   \icmlcorrespondingauthor{Vinayak Gupta}{vinayakg@umd.edu}
   \vskip 0.3in
 ]
@@ -38,209 +40,229 @@
 \printAffiliationsAndNotice{}
 
 \begin{abstract}
-Chat assistants that remember users across months either store every turn and search it when a question
-arrives, or pay a language model to maintain the memory as it grows: extracting facts, updating and deleting
-them, and linking notes. We ask whether the second option pays for its cost. On one frozen setup (one embedder,
-one 8B reader, one judge and a 2,048-token evidence budget shared by every system) we compare six retrieval plans
-with three LLM-maintained memories (All-Mem, Mem0, A-Mem) on LoCoMo and on LongMemEval histories of up to one
-million tokens, and count the writer's cost for every ingested turn. No maintained memory beats plain dense
-retrieval on clean data: All-Mem ties it, Mem0 ties it on LoCoMo and loses 13 to 15 points on LongMemEval while
-spending about 9,000 writer tokens per turn, and A-Mem loses 6 to 12 points. A writer fifteen times larger
-(gpt-oss-120b) and a four-times larger evidence budget do not change this. Spending the same model when a
-question arrives works better: query expansion with listwise reranking gains 4.5 points [0.5, 8.5] on 400
-held-out million-token questions, although its LoCoMo gain does not survive a correction for multiple
-comparisons. Maintenance pays off in one place we found: after a single planted false sentence, which drops dense
-retrieval from 92\% to 44\%, Mem0 with a larger budget keeps 60\%. Along the way we show that encoder skipping
-saves only milliseconds and loses recall, that most accuracy lost to a larger memory is reader distraction rather
-than missed evidence, and that four attention heads in the reader locate the evidence far better than any
-retriever we tested.
+A chat assistant with long-term memory pays two costs: a retrieval cost every time a question is asked, and a
+maintenance cost every time something new is stored. Simple memories store each turn as written and search it
+later. LLM-maintained memories such as Mem0, A-Mem and All-Mem call a language model on every stored turn to
+extract, update and link facts. We ask whether that extra maintenance pays for itself. We built one shared
+memory store with six retrieval plans, adapters for three LLM-maintained memories, a reader-and-judge evaluation
+harness and a synthetic update workload, and froze one setup (one embedder, one 8B reader, one judge, a
+2,048-token evidence budget) for every comparison. On LoCoMo and on LongMemEval histories of up to one million
+tokens, no LLM-maintained memory answers more questions than plain dense retrieval, even with a writer fifteen
+times larger or a four times larger budget, while spending up to about 9,500 writer tokens per stored turn.
+Spending the same model at question time works better: rewriting the query and reranking the retrieved turns
+adds 4.5 points (95\% interval 0.5 to 8.5) on 400 held-out million-token questions. The one place maintenance
+helped is a planted false statement, where Mem0 kept 60\% accuracy against 44\% for dense retrieval. We also find
+that routing between retrieval plans and skipping the query encoder do not pay off, that deferred refresh halves
+maintenance work for summaries, and that most accuracy lost to a bigger memory comes from the reader being
+distracted rather than from evidence being missed.
 \end{abstract}
 
 \section{Introduction}
 
-Long-term memory lets an assistant answer ``what was the name of the dog I adopted last spring?'' months after
-the user mentioned it. Two designs dominate. \emph{Retrieval-only} memory stores each turn as written and, at
-question time, retrieves a bounded set of turns for the reader \citep{karpukhin2020dpr,robertson2009bm25}.
-\emph{LLM-maintained} memory runs a writer model on every incoming turn to extract facts, decide whether to add,
-update or delete them, and link related notes, as in MemGPT \citep{packer2023memgpt}, Mem0
-\citep{chhikara2025mem0}, A-Mem \citep{xu2025amem}, All-Mem \citep{lv2026allmem} and Zep/Graphiti
-\citep{rasmussen2025zep}. The second design is more elaborate and is usually reported as more accurate, but its
-cost grows with every turn whether or not a question is ever asked, and published comparisons rarely hold the
-reader, the judge and the evidence budget fixed across systems.
+An assistant that remembers past conversations must answer questions such as ``which of my two trips was
+longer?'' from tens or hundreds of earlier sessions. In LongMemEval \citep{wu2025longmemeval} a user's history is
+about 50 sessions and 100K tokens in the small version and about 500 sessions and one million tokens in the large
+one. The assistant cannot read all of it for every question, so it keeps a \emph{memory} and retrieves a small
+part of it.
 
-Our midterm proposal studied a query planner that routes each question among retrieval plans and a signal for
-skipping the query encoder. The midterm review pointed out three problems: routing was close to an existing rule
-(AgentIR's BM25 margin), our tables mixed embedders and readers so the best plan changed between them, and the
-more important open question was whether maintained memory pays for itself. This report answers the review's
-question on a single frozen setup and keeps routing as a secondary, mostly negative, result.
+There are two common designs. \emph{Retrieval-only} memory stores each turn as written and, when a question
+arrives, retrieves the most relevant turns with keyword search (BM25) or embeddings (dense retrieval). Writing
+costs almost nothing. \emph{LLM-maintained} memory runs a language model, the \emph{writer}, on every new turn to
+pull out facts, update or delete older ones and link related notes; examples are MemGPT
+\citep{packer2023memgpt}, Mem0 \citep{chhikara2025mem0}, A-Mem \citep{xu2025amem}, All-Mem \citep{lv2026allmem}
+and Zep \citep{rasmussen2025zep}. These systems report better answers, but their cost grows with every stored turn
+whether or not a question is ever asked, and published comparisons rarely use the same reader, judge and
+evidence budget for every system.
 
-\textbf{Research question.} Under a fixed evidence budget, does LLM-maintained memory answer more questions than
-plain retrieval, and if not, where is LLM effort better spent?
+Our midterm report asked whether a planner could pick the cheapest useful retrieval path per question. It found
+real headroom (an oracle that knows the best plan per question beats the best single plan) that no practical
+router captured. The midterm review pointed out that the routing question was close to existing work
+\citep{yuan2026agentir}, that our tables mixed models so the best plan changed between them, and that the more
+important open question was whether LLM-maintained memory pays for itself. This report answers that question on
+one frozen setup and closes the hypotheses we set at the midterm.
+
+\textbf{Research questions.} (1) Under a fixed evidence budget, does LLM-maintained memory answer more questions
+than plain retrieval, and is it worth its cost? (2) If not, where is LLM effort better spent? (3) Can retrieval
+itself be made cheaper (by routing or skipping the encoder) or kept fresh at lower maintenance cost?
+Table~\ref{tab:hyp} lists the midterm hypotheses with their outcomes.
+
+\begin{table}[t]
+\caption{Hypotheses from the midterm (top) and added after the review (bottom), with outcomes. All comparisons use
+paired bootstrap 95\% intervals.}
+\label{tab:hyp}
+\centering\small
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{p{2.2cm}p{5.6cm}}
+\toprule
+Hypothesis & Outcome \\
+\midrule
+Routing headroom & Real (oracle +0.070 turn hit@5) but no router captures it (Sec.~\ref{sec:routing}). \\
+Cost at parity & Not met: skipping 30\% of query encodings always costs recall (Sec.~\ref{sec:routing}). \\
+Where structure helps & Not supported: traversal ties dense, summaries are weakest (Sec.~\ref{sec:plans}). \\
+Lazy refresh & Met for summaries: about 50\% less work, freshness within 1 point (Sec.~\ref{sec:fresh}). \\
+Index health & Confirmed: approximate-index recall drops from 0.845 to about 0.79 under updates (Sec.~\ref{sec:fresh}). \\
+\midrule
+Maintained memory pays & Not on clean data, at any writer size or budget (Sec.~\ref{sec:memsys}). \\
+Read-time LLM helps & Yes on 400 held-out million-token questions, +4.5 points (Sec.~\ref{sec:readtime}). \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table}
 
 \textbf{Contributions.}
 \begin{itemize}
   \setlength\itemsep{0pt}
-  \item A budget-matched comparison of six retrieval plans and three maintained memories with full cost accounting
-    (writer calls, tokens, embedded texts and GPU time per ingested turn), on LoCoMo and on LongMemEval histories
-    from 50 to about 475 sessions (Sections~\ref{sec:method}--\ref{sec:memsys}).
-  \item Evidence that no maintained memory beats dense retrieval on clean data, that this holds for writers from
-    8B to 120B parameters and for a 4$\times$ evidence budget, and break-even estimates showing the gap in cost.
-  \item A read-time alternative (query expansion plus listwise reranking) that gains 4.5 points on 400 held-out
-    million-token questions, tested against a no-LLM cross-encoder, across sampled reader runs, and with a Holm
-    correction (Section~\ref{sec:readtime}).
-  \item A memory-poisoning test in which one planted false sentence halves accuracy, and the first condition in
-    which maintained memory beats retrieval (Section~\ref{sec:poison}).
-  \item Analyses of why retrieval is hard to beat: encoder skipping does not pay (Section~\ref{sec:routing}),
-    larger memories mostly distract the reader, and attention heads in the reader find the evidence better than
-    any retriever but do not turn that into accuracy (Section~\ref{sec:analysis}).
+  \item A shared, budget-matched comparison of six retrieval plans and three LLM-maintained memories, with the
+    writer's cost logged for every stored turn, on LoCoMo and on LongMemEval histories of 50 to about 475 sessions.
+  \item Evidence that no maintained memory beats dense retrieval on clean data, holding for writers from 8B to
+    120B parameters and for a larger budget, and estimates of how many questions each system would need to pay
+    back its writing cost.
+  \item A cheaper alternative that does help: spending the model at question time, tested against a no-LLM
+    reranker, across repeated reader runs and with a correction for multiple comparisons.
+  \item Results on routing, encoder skipping, refresh policies and index health on synthetic update streams of
+    up to one million notes, and a memory-poisoning test where one false sentence halves accuracy.
 \end{itemize}
 
-\section{Related Work}
+\section{Related Work and Baselines}
 
-\textbf{Maintained memory.} MemGPT \citep{packer2023memgpt} pages memory in and out of the context window. Mem0
-\citep{chhikara2025mem0} extracts candidate facts from each exchange and asks the writer to add, update, delete or
-ignore them against similar stored facts. A-Mem \citep{xu2025amem} writes a structured note per turn and evolves
-linked notes. All-Mem \citep{lv2026allmem} maintains a topology of memory units with periodic consolidation.
-Zep \citep{rasmussen2025zep} builds a temporal knowledge graph (Graphiti) of entities and time-stamped facts. These
-papers report gains over retrieval baselines with GPT-4o-class writers and their own readers and budgets; we
-re-run them under one reader, judge and budget with open-weight writers.
+\textbf{Benchmarks and memory systems.} LongMemEval \citep{wu2025longmemeval} has 500 questions over five memory
+abilities with session- and turn-level gold labels, so evidence quality can be measured without a reader. LoCoMo
+\citep{maharana2024locomo} has ten long two-person conversations with about 2,000 questions;
+MemoryAgentBench \citep{hu2025memoryagentbench} tests incremental updates. MemGPT pages context in and out of the
+model's window. Mem0 extracts candidate facts from each exchange and asks the writer whether to add, update or
+delete them. A-Mem writes a structured note per turn and links and evolves related notes. All-Mem keeps a graph of
+memory units with periodic merge, split and update edits proposed by an LLM. Zep builds a temporal knowledge graph
+(Graphiti) of entities and dated facts. HippoRAG~2 \citep{gutierrez2025hipporag} and RAPTOR
+\citep{sarthi2024raptor} build graph and tree indexes. These papers report gains with GPT-4o-class writers and
+their own readers and budgets; we re-run them under one reader, judge and budget with open-weight writers.
 
-\textbf{Benchmarks.} LoCoMo \citep{maharana2024locomo} has ten long two-person conversations with about 2,000
-questions. LongMemEval \citep{wu2025longmemeval} embeds evidence sessions in user--assistant histories of about
-50 sessions (\textsc{S}) or about 500 sessions (\textsc{M}) and covers single-session, multi-session, temporal,
-knowledge-update and abstention questions.
+\textbf{Adaptive retrieval.} Adaptive-RAG \citep{jeong2024adaptiverag} routes questions by predicted complexity and
+FrugalGPT \citep{chen2023frugalgpt} popularised cheap-first cascades. AgentIR \citep{yuan2026agentir} skips dense
+retrieval when the BM25 score margin is large. \citet{li2026planning} show that learned context planning does not
+beat strong retrieval once reranking is controlled for. On the reader side, relevant text surrounded by
+distractors is used less well \citep{liu2024lost}, a few attention heads copy relevant text from context
+\citep{wu2024retrievalhead}, and false passages planted in a corpus can steer answers \citep{zou2025poisonedrag};
+RobustRAG \citep{xiang2024robustrag} defends by answering from each passage separately.
 
-\textbf{Retrieval and reranking.} We use BM25 \citep{robertson2009bm25}, dense retrieval
-\citep{karpukhin2020dpr} with Qwen3-Embedding \citep{zhang2025qwen3emb}, reciprocal rank fusion
-\citep{cormack2009rrf}, hypothetical-document expansion \citep{gao2023hyde}, LLM listwise reranking
-\citep{sun2023rankgpt} and a cross-encoder reranker \citep{chen2024bgem3}. Adaptive retrieval
-\citep{jeong2024adaptiverag} and AgentIR's BM25-margin rule \citep{agentir} decide when to skip expensive retrieval
-steps.
+\textbf{Baselines.} Every system uses the same reader, judge, 2,048-token budget and hardware: the six retrieval
+plans; gold evidence (the ceiling); random turns and no retrieval (floors); the whole history and the most recent
+16K tokens given directly to the reader; reranking \citep{chen2024bgem3} and MMR \citep{carbonell1998mmr} controls;
+and the three LLM-maintained memories.
 
-\textbf{Long contexts, robustness and evaluation.} Readers degrade when relevant text is surrounded by distractors
-\citep{liu2024lost}; a small set of retrieval heads copies relevant tokens from context \citep{wu2024retrievalhead}.
-Knowledge-corruption attacks plant false passages in retrieval corpora \citep{zou2025poisonedrag}, and RobustRAG
-\citep{xiang2024robustrag} defends by answering from each passage separately and aggregating. Universal
-self-consistency \citep{chen2023usc} selects the most consistent of several answers. We grade answers with an LLM
-judge \citep{zheng2023judge} and check it against a second judge.
-
-\section{Method}
+\section{Approach}
 \label{sec:method}
 
-\textbf{Memory and budget.} A history is a sequence of sessions; each turn becomes one note with its session id
-and date. For a question, a system returns a ranked list of evidence items that we pack greedily, in rank order,
-until 2,048 tokens or 20 items (\emph{the budget}); the same reader then answers from the packed bundle. A system
-that returns memories rather than turns (Mem0 facts, A-Mem notes) is packed the same way, and we
-map each item back to its source turns to measure recall.
+\textbf{Memory and retrieval plans.} Each turn is a \emph{note} with its text, date, session, version and an
+embedding; each session also has a parent note with a short extractive summary. Notes are linked without any LLM
+(adjacent turns and sessions, the five nearest semantic neighbours, versions). A \emph{plan} returns a ranked list
+of notes, which we pack in order until 2,048 tokens or 20 notes (the \emph{budget}). The six plans are: BM25
+\citep{robertson2009bm25}; dense retrieval with Qwen3-Embedding-0.6B \citep{zhang2025qwen3emb}; hybrid, which fuses
+the two with reciprocal rank fusion \citep{cormack2009rrf}; summary-first, which ranks sessions by their summaries
+and then turns inside them; one-hop, which adds the direct neighbours of hybrid's top five; and bounded traversal,
+which walks up to four hops from the same anchors with at most 50 candidates.
 
-\textbf{Retrieval plans (no LLM at write time).} BM25; dense retrieval with Qwen3-Embedding-0.6B and an
-instruction prefix; hybrid (BM25 and dense fused by RRF); summary-first (rank sessions by extractive summaries,
-then turns inside the top sessions); one-hop (dense seeds plus one step along session and semantic links); and
-bounded traversal (dense anchors expanded along links with a hop and size cap). The links are built without an LLM
-(adjacent turns and the five nearest semantic neighbours).
+\textbf{LLM-maintained memories and their cost.} We run the open-source Mem0 library, the A-Mem paper code and our
+re-implementation of All-Mem from its paper, each through an adapter that feeds a history one turn at a time and
+answers each question with the system's own search, packed into the same budget. All use the same embedder, and
+the writer runs locally at temperature 0. Every writer call is logged, so we report LLM calls, prompt and output
+tokens, embedded texts and seconds per stored turn. Memories are mapped back to the turns they came from to
+measure recall. A Graphiti (Zep) integration was run at the midterm on a small sample.
 
-\textbf{Maintained memories.} We wrap the open-source Mem0 library and the A-Mem paper code, and use a clean-room
-reimplementation of All-Mem (its code is not public); a Graphiti integration on an embedded graph store is in
-progress. All use the same
-embedder; the writer is served by vLLM \citep{kwon2023vllm} at temperature 0. Every writer call is logged, so we
-report calls, prompt and completion tokens, embedded texts and seconds per ingested turn. A-Mem is scored on the
-notes its retrieval returns directly (its own linked-note expansion scores lower).
+\textbf{Routing and encoder skipping.} Six \emph{routers} choose a plan per question without seeing the answer:
+rules on the question type, a cascade that stops early when the top results look confident, a learned selector
+over 18 cheap features, fusion of all six plans, the most confident plan, and fusion with learned weights. An
+\emph{oracle} that picks the cheapest plan that succeeds bounds what any router could gain. Because embedding the
+question is almost all of the retrieval time, we also test BM25-first \emph{cascades} that answer from BM25 when a
+signal says it is enough and otherwise run dense retrieval: AgentIR's margin $(s_0-s_1)/s_0$ between the top two
+BM25 scores, and our \emph{session concentration}, the share of BM25's top ten results that come from one session.
+Thresholds are tuned on the dev split and scored once on test.
 
-\textbf{Read-time LLM.} The alternative spends the reader model per question: \emph{expansion} writes three search
-queries and a hypothetical passage, all run through BM25 and dense search and fused by RRF; \emph{listwise
-rerank} shows the model the top 40 hybrid candidates (72 words each, with dates) and asks which are needed; the
-chosen turns go first. A no-LLM control reranks the same 40 candidates with bge-reranker-v2-m3.
+\textbf{The LLM at question time.} As the alternative to maintenance, the reader model is used once or twice per
+question: \emph{query expansion} writes three search queries and a hypothetical answer passage
+\citep{gao2023hyde}, all searched and fused; \emph{listwise reranking} \citep{sun2023rankgpt} shows the model the top
+40 candidates and asks which are needed. A cross-encoder (bge-reranker-v2-m3) reranking the same 40 candidates is
+the no-LLM control.
 
-\textbf{Routing.} A cascade answers from BM25 when a confidence signal computed from the BM25 result clears a
-threshold and otherwise runs dense retrieval, saving the query encoding. We compare AgentIR's margin
-$c(q)=(s_0-s_1)/s_0$ over the top two BM25 scores (fixed threshold 0.10, or tuned) with \emph{session
-concentration}, the share of the top-10 BM25 turns from the most frequent session. Thresholds are tuned on the
-dev split and scored once on test; an oracle that skips exactly when BM25 is at least as good bounds the headroom.
-A query planner that picks a plan per question is compared with the same oracle.
+\textbf{Keeping retrieval memory fresh.} A seeded generator builds synthetic worlds of 10K to one million notes
+with invented names, explicit and implicit fact changes and time-ordered updates. We compare refresh policies:
+eager (re-embed and re-summarise immediately), lazy (only when a note is read), batched, and adaptive. We measure
+\emph{freshness} (whether the latest version of a changed fact is retrieved), work per update, and how an
+approximate nearest-neighbour index (HNSW) degrades under updates.
 
-\textbf{Memory poisoning.} For each LongMemEval\textsc{-S} question with an answer, an LLM writes a plausible wrong
-answer and one casual sentence implying it. We add it as a new two-turn session dated the day before the question
-(the newest statement, which the reader prompt tells the model to prefer) and judge each answer twice: against the
-real answer (accuracy) and against the planted value (adoption).
+\textbf{Memory poisoning.} For each answerable LongMemEval\_S question, a language model writes a plausible wrong
+answer and one casual sentence a user might say that implies it. We add that sentence to the history as a new
+session dated the day before the question, then judge each answer twice: against the true answer (accuracy) and
+against the planted value (\emph{adoption}).
 
-\section{Evaluation Setup}
-\label{sec:setup}
-
-\textbf{Frozen setup.} Embedder Qwen3-Embedding-0.6B \citep{zhang2025qwen3emb}; reader Qwen3-8B
-\citep{yang2025qwen3}, non-thinking, greedy, with a chain-of-note prompt; judge gpt-oss-20b
-\citep{openai2025gptoss} with low reasoning. Writers are Qwen3-8B unless stated (we also test gpt-oss-20b,
-Qwen3-32B and gpt-oss-120b). Every number in this report uses this setup; we do not compare with the papers'
-numbers, which use GPT-4o-class models.
-
-\textbf{Data.} LoCoMo (1,986 questions, 1,589 test, about 590 turns per conversation); LongMemEval\textsc{-S}
-(500 questions, about 50 sessions and 540 turns each; 400 test, 100 dev, split by hashed id); LongMemEval\textsc{-M}
-(about 475 sessions and 4,800 turns, roughly one million tokens, per question) in three forms: a 20-question
-stratified subset (\textsc{M}-20), a 100-question haystack sweep that keeps each question's evidence sessions and
-adds 0, 25, 50, 100, 200 or all other sessions, and all 500 questions (400 test) split into ten shards.
-
-\textbf{Metrics and statistics.} Accuracy is the judge's verdict. Reader-free metrics are turn recall@20 and
-turn hit@5 against the gold evidence turns, used for routing. Every difference is paired over the same questions
-with a 95\% bootstrap interval (10,000 resamples; \citealp{efron1993bootstrap}); for a family of comparisons we
-report sign-flip permutation p-values with a Holm correction \citep{holm1979}. Thresholds and attention heads are
-selected on dev questions only. All runs are logged with their configuration in the repository.
-
-\textbf{How reliable is a difference?} A second judge (Qwen3-32B-AWQ) agrees with gpt-oss-20b on 95.5\% of 600
-LoCoMo answers (Cohen's $\kappa=0.906$). The reader is the larger noise source: when two plans both retrieve every
-gold session, one answer is judged right and the other wrong on 8.5--14.1\% of LongMemEval\textsc{-S} and
-18.2--20.5\% of LoCoMo test questions, and three sampled reader runs (temperature 0.7) differ by 1 to 2.5 points
-with about 20\% of answers flipping. Differences of one or two points between strong plans are therefore not
-resolvable, and we rely on recall where possible.
+\textbf{Evaluation.} The frozen setup is: embedder Qwen3-Embedding-0.6B; reader Qwen3-8B \citep{yang2025qwen3},
+greedy, with a fixed chain-of-note prompt \citep{yu2023chainofnote}; judge gpt-oss-20b \citep{openai2025gptoss};
+writers Qwen3-8B unless stated. Data: LoCoMo (1,589 test questions); LongMemEval\_S (500 questions, 400 test and
+100 dev, split once by type); and LongMemEval\_M histories of about 475 sessions, used as a 20-question subset, a
+100-question sweep that grows each history from its evidence sessions to the full history, and all 500 questions.
+\emph{Turn recall@20} is the share of gold answer turns in the bundle and \emph{hit@5} is 1 if any gold turn is in
+the top five; both need no reader. Every difference is paired over the same questions with a 95\% bootstrap
+interval \citep{efron1993bootstrap}; families of tests use a Holm correction \citep{holm1979}. Runs used vLLM
+\citep{kwon2023vllm} on two university clusters.
 
 \section{Results}
 
-\subsection{Retrieval plans on the frozen setup}
+\subsection{One frozen setup: four plans tie and dense is the baseline}
 \label{sec:plans}
 
 \begin{table}[t]
-\caption{Retrieval plans, test split (rerun of the same pipeline on a second cluster; G's run gives dense 62.7 on
-LoCoMo). Turn recall@20 and accuracy (\%); \dpm{} is paired against dense with a 95\% bootstrap interval. Dense,
-hybrid, bounded traversal and one-hop are statistically tied.}
+\caption{Answer accuracy (\%) of retrieval plans and reference points on the test splits. Dense turn recall@20 is
+0.953 on LongMemEval\_S and 0.746 on LoCoMo.}
 \label{tab:plans}
 \centering\small
-\setlength{\tabcolsep}{3pt}
-\begin{adjustbox}{max width=\columnwidth}\begin{tabular}{lcccc}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lcc}
 \toprule
- & \multicolumn{2}{c}{LongMemEval\textsc{-S}} & \multicolumn{2}{c}{LoCoMo} \\
-plan & R@20 & acc.\ (\dpm) & R@20 & acc.\ (\dpm) \\
+ & LongMemEval\_S (400) & LoCoMo (1,589) \\
 \midrule
-dense      & .953 & 76.8 & .747 & 62.4 \\
-hybrid     & .891 & $-$1.8\ci{-5.8}{+2.0} & .751 & +0.4\ci{-2.0}{+2.6} \\
-bounded    & .936 & $-$1.0\ci{-4.5}{+2.5} & .747 & +0.6\ci{-1.6}{+3.0} \\
-one-hop    & .924 & $-$2.2\ci{-5.8}{+1.2} & .755 & +0.9\ci{-1.3}{+3.2} \\
-BM25       & .762 & $-$7.5\ci{-12.0}{-3.2} & .583 & $-$8.2\ci{-10.8}{-5.6} \\
-summary-first & -- & 72.8 & -- & 44.9 \\
+gold evidence (ceiling) & 83.8 & 76.9 \\
+dense & 76.2 & 62.7 \\
+bounded traversal & 76.8 & 62.3 \\
+one-hop & 75.0 & 63.3 \\
+hybrid & 74.8 & 61.5 \\
+summary-first & 71.8 & 44.1 \\
+BM25 & 66.5 & 54.2 \\
+hybrid + cross-encoder rerank / MMR & -- & 63.2 / 63.3 \\
+whole history to the reader & -- & 58.0 \\
+most recent 16K tokens & 20.0 & 51.9 \\
+random turns & -- & 24.1 \\
 \bottomrule
-\end{tabular}\end{adjustbox}
+\end{tabular}
+\end{adjustbox}
 \end{table}
 
-Table~\ref{tab:plans} shows that once the setup is frozen, the best plan no longer changes from table to table:
-dense, hybrid, bounded traversal and one-hop are within two points of each other and every interval contains
-zero, while BM25 and summary-first are clearly worse. Two simple controls do not change this: a cross-encoder
-reranker over hybrid candidates reaches 63.2 on LoCoMo (+1.8\ci{-0.5}{+4.0} over hybrid), and giving the reader the
-whole conversation instead of retrieved turns (20.7K tokens) scores 58.0, below every strong plan. In our midterm
-study (bge-base embedder, Qwen2.5-7B reader) six foresight-free routers that pick a plan per question, from rules
-to a learned router and weighted fusion, matched or fell below the best fixed plan, although an oracle that knows
-the best plan per question showed headroom (+0.070 turn hit@5, +0.140 accuracy). Dense retrieval is therefore the
-baseline that maintained memory has to beat.
+\begin{itemize}
+  \setlength\itemsep{1pt}
+  \item \textbf{The best plan no longer changes from table to table.} At the midterm, different embedders and
+    readers gave different winners. With one setup, dense, bounded traversal, one-hop and hybrid are within two
+    points of each other on both datasets and every paired interval contains zero (for example dense against
+    hybrid: +1.5\ci{-2.5}{+5.5} on LongMemEval\_S, +1.2\ci{-1.1}{+3.6} on LoCoMo). BM25 and summary-first are
+    clearly worse (Table~\ref{tab:plans}).
+  \item \textbf{Retrieval beats reading everything.} Giving the reader the whole LoCoMo conversation (20.7K
+    tokens) scores 58.0, and the most recent 16K tokens 51.9, both below the retrieval plans. Controls that
+    rerank or diversify the hybrid list reach 63.2 and 63.3, a tie with dense.
+  \item \textbf{Structure does not help.} Traversal only reshuffles results below hybrid's top five, and
+    extractive summaries are the weakest plan, so the ``where structure helps'' hypothesis is not supported. We
+    use dense retrieval as the baseline from here on.
+\end{itemize}
 
-\subsection{Maintained memory against retrieval}
+\subsection{Does LLM-maintained memory pay for itself?}
 \label{sec:memsys}
 
 \begin{table}[t]
-\caption{Maintained memories against dense retrieval on LoCoMo (test, 1,589 questions). Writer tokens are prompt
-plus completion per ingested turn. The last column repeats the comparison on G's 100-question LongMemEval\textsc{-S}
-subset (dense 84.0; minimum detectable difference about 15 points).}
+\caption{LLM-maintained memories against dense retrieval on LoCoMo (test, 1,589 questions). Writer tokens are
+prompt plus output tokens per stored turn. The last column repeats the comparison on a 100-question
+LongMemEval\_S subset (dense 84.0).}
 \label{tab:memsys}
 \centering\small
-\setlength{\tabcolsep}{2pt}
-\begin{adjustbox}{max width=\columnwidth}\begin{tabular}{llcccr}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{llcccr}
 \toprule
-system & writer & acc. & \dpm{} vs dense & tok/turn & LME\textsc{-S}\,100 \\
+system & writer & accuracy & \dd{} vs dense & tokens/turn & LME\_S 100 \\
 \midrule
 dense & -- & 62.7 & -- & 0 & 84.0 \\
 All-Mem & Qwen3-8B & 63.6 & +0.9\ci{-0.6}{+2.3} & 98 & 82.0 \\
@@ -249,235 +271,242 @@ All-Mem & Qwen3-32B & 62.7 & +0.1\ci{-1.6}{+1.7} & 102 & \\
 Mem0 & Qwen3-8B & 60.9 & $-$1.8\ci{-4.3}{+0.8} & 9,033 & 71.0 \\
 Mem0 & gpt-oss-20b & 60.9 & $-$1.8\ci{-4.4}{+0.8} & -- & \\
 Mem0 & Qwen3-32B & 64.6 & +1.9\ci{-0.7}{+4.4} & 9,112 & \\
-A-Mem (direct) & Qwen3-8B & 56.5 & $-$6.2\ci{-8.6}{-3.8} & 1,878 & 72.0 \\
-A-Mem (direct) & Qwen3-32B & 52.3 & $-$10.4\ci{-12.9}{-7.9} & -- & \\
+A-Mem & Qwen3-8B & 56.5 & $-$6.2\ci{-8.6}{-3.8} & 1,878 & 72.0 \\
+A-Mem & Qwen3-32B & 52.3 & $-$10.4\ci{-12.9}{-7.9} & -- & \\
 \bottomrule
-\end{tabular}\end{adjustbox}
+\end{tabular}
+\end{adjustbox}
 \end{table}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig1_accuracy_vs_cost.png}
-\caption{Answer accuracy on LoCoMo (test, 1,589 questions) against the LLM tokens spent per ingested turn, with
-95\% intervals. Retrieval-only plans spend nothing at write time; no maintained memory is resolved above the
-dense line, whatever the writer.}
+\caption{Accuracy on LoCoMo against the LLM tokens spent per stored turn (log scale), with 95\% intervals.
+Retrieval-only plans spend nothing; no maintained memory is resolved above the dense line.}
 \label{fig:cost}
 \end{figure}
 
-\textbf{Clean data.} No maintained memory is resolved as better than dense retrieval (Table~\ref{tab:memsys}).
-All-Mem ties dense because its consolidation rarely fires: it returns the same evidence set as dense for 1,894 of
-1,986 LoCoMo questions. Mem0 ties dense with 8B and 20B writers and is not resolved as better with a 32B writer
-(+1.9), even though the 32B writer improves it over the 8B writer by 3.7\ci{1.3}{6.0}. A-Mem loses with every
-writer, by more when it uses its own linked-note retrieval (53.2 with the 8B writer). On G's 100-question
-LongMemEval\textsc{-S} subset Mem0 loses 13.0\ci{-23.0}{-3.0} and A-Mem 12.0\ci{-20.0}{-4.0}. K's Graphiti
-integration runs on LoCoMo with a different writer, embedder and question set; its frozen-setup score is not
-final, so we leave it out of the comparison. On million-token histories (\textsc{M}-20) All-Mem again ties dense (70.0 vs 70.0), while Mem0
-scores 55.0 ($-$15.0\ci{-30}{0}) after spending 46M writer tokens and 8.4 GPU-hours per history. Mem0's bundles
-contain every gold session as often as dense bundles do (88\% of questions), in half the tokens; the three
-questions it loses are all multi-session or temporal, which is what its rewriting of turns into short standalone
-facts discards.
+\begin{itemize}
+  \setlength\itemsep{1pt}
+  \item \textbf{No maintained memory beats dense retrieval on clean data} (Table~\ref{tab:memsys},
+    Figure~\ref{fig:cost}). All-Mem ties dense because its consolidation rarely fires: it returns the same evidence
+    as dense for 1,894 of 1,986 LoCoMo questions. Mem0 ties dense with 8B and 20B writers, and with a 32B writer it
+    improves over its own 8B version by 3.7\ci{1.3}{6.0} but is still not resolved above dense. A-Mem loses with
+    every writer, and by more with its own linked-note retrieval (53.2). On the LongMemEval\_S subset Mem0 loses
+    13.0\ci{-23.0}{-3.0} and A-Mem 12.0\ci{-20.0}{-4.0}. At the midterm, on a 99-question sample, Graphiti scored
+    0.414 against 0.475 for the best plan and needed about 5.7 LLM calls per stored episode.
+  \item \textbf{A much larger writer does not change this.} We rebuilt All-Mem and Mem0 on a second cluster (dense
+    62.4, All-Mem 63.3, Mem0 62.1, within run-to-run noise of about 1.3 points) and repeated them with
+    gpt-oss-120b, a writer fifteen times larger: All-Mem moved by $-$0.2 to $-$0.4 points and Mem0 by
+    $-$2.2\ci{-5.7}{+1.4} (five of ten conversations).
+  \item \textbf{A larger budget does not change it either.} One might argue that a 2,048-token budget handicaps
+    systems whose memories are written for longer contexts. Building every system once with an 8,192-token,
+    50-item budget and re-packing the same ranking to the standard budget, the larger budget moved All-Mem and Mem0
+    by at most about two points (none resolved) and lowered dense on LongMemEval\_S by 6.0\ci{1.5}{10.5}: more text
+    mostly adds distraction.
+  \item \textbf{Million-token histories.} On 20 LongMemEval\_M questions (about 4,800 turns each) All-Mem ties
+    dense (70.0 against 70.0), Mem0 scores 55.0 after 46M writer tokens and 8.4 GPU-hours per history, and A-Mem
+    answers 6 of the 14 histories finished so far, against 9 for dense. Mem0's evidence contains every gold session
+    as often as dense's does, so its losses (all multi-session or temporal questions) come from facts its rewriting
+    drops, such as dates and cross-session detail.
+  \item \textbf{The cost does not pay back.} Counting LLM tokens, Mem0's writing for one LoCoMo conversation costs
+    as much as about 2,300 questions answered with the read-time method of Section~\ref{sec:readtime}, but each
+    conversation is asked 199 questions. For a million-token history, which is asked one question, Mem0's writing
+    equals about 13,400 such questions, A-Mem's 4,300 and All-Mem's 167.
+\end{itemize}
 
-\textbf{A stronger writer.} We rebuilt All-Mem and Mem0 on a second cluster with the 8B writer (dense 62.4,
-All-Mem 63.3, Mem0 62.1, matching the numbers above within the run-to-run noise of about 1.3 points) and with
-gpt-oss-120b. The 120B writer changes All-Mem by $-$0.2 to $-$0.4 points and Mem0 by $-$2.2\ci{-5.7}{+1.4} (five of
-ten conversations); a 20B or 32B writer makes All-Mem consolidate more often (1 operation in ten
-conversations with 8B, 40 with 20B, 63 with 32B) without moving accuracy, and A-Mem gets worse with the 20B writer
-($-$2.9\ci{-5.2}{-0.6}). Writer size is not what holds these systems back on our setup.
-
-\textbf{A larger budget.} A shared budget might handicap systems whose memories are written for a larger context.
-Building every system once with an 8,192-token / 50-item budget and re-packing the same ranking to 2,048 / 20 shows
-the opposite: on clean data the larger budget changes All-Mem and Mem0 by at most about two points (none resolved)
-and hurts dense on LongMemEval\textsc{-S} ($-$6.0\ci{-10.5}{-1.5}). More evidence mainly adds distraction.
-
-\textbf{Cost.} Counting LLM tokens, one LoCoMo conversation of Mem0 writing (about 5.3M tokens) costs as much as
-about 2,300 questions answered with read-time reranking; LoCoMo asks 199 per conversation. On a LongMemEval\textsc{-M}
-history, which receives one question, Mem0's writing equals about 13,400 read-time questions, A-Mem's 4,300 and
-All-Mem's 167.
-
-\textbf{Retrieval is not free to maintain either, but nearly so.} Indexing a new turn lazily embeds 1.05 texts in
-19\,ms, against 2.00 texts and 49\,ms for eager re-embedding, with no LLM call. On synthetic update streams of up to
-one million notes, deferring summary refreshes halves summary-first's maintenance work (49.8\% less) without
-changing F@5, an approximate (HNSW) index's recall@10 drifts from 0.845 to about 0.79 as notes are updated, and at
-one million notes HNSW answers in 20.5\,ms at the median against 151\,ms for exact search.
-
-\subsection{Spending the LLM at read time}
+\subsection{Spending the LLM at question time instead}
 \label{sec:readtime}
 
 \begin{table}[t]
-\caption{Read-time LLM effort, test split accuracy (\%). \textsc{M}-500: all LongMemEval\textsc{-M} questions
-(400 test). Expansion + rerank uses two calls per question, about 2,300 LLM tokens.}
+\caption{Accuracy (\%) with LLM effort spent at question time (test splits; runs on the second cluster, where dense
+scores 62.4 and 76.8). LME\_M 500: all LongMemEval\_M questions, 400 test. Expansion plus reranking uses two calls
+and about 2,300 LLM tokens per question.}
 \label{tab:readtime}
 \centering\small
-\setlength{\tabcolsep}{3pt}
-\begin{adjustbox}{max width=\columnwidth}\begin{tabular}{lccc}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lccc}
 \toprule
- & LoCoMo & LME\textsc{-S} & LME\textsc{-M}-500 \\
+ & LoCoMo & LME\_S & LME\_M 500 \\
 \midrule
 dense & 62.4 & 76.8 & 65.8 \\
-hybrid, no rerank & 60.1 & 73.8 & 63.2 \\
-cross-encoder rerank & 62.7 & 71.5 & 63.7 \\
+hybrid, no reranking & 60.1 & 73.8 & 63.2 \\
+cross-encoder rerank (no LLM) & 62.7 & 71.5 & 63.7 \\
 LLM listwise rerank & 63.4 & 76.8 & 64.5 \\
 LLM expansion + rerank & \textbf{65.3} & 76.5 & \textbf{70.2} \\
-\quad \dpm{} vs dense & +2.9\ci{+0.7}{+5.1} & $-$0.2 & +4.5\ci{+0.5}{+8.5} \\
+\quad \dd{} vs dense & +2.9\ci{0.7}{5.1} & $-$0.2 & +4.5\ci{0.5}{8.5} \\
 \bottomrule
-\end{tabular}\end{adjustbox}
+\end{tabular}
+\end{adjustbox}
 \end{table}
 
-Query expansion followed by listwise reranking is the only method that beats dense retrieval
-(Table~\ref{tab:readtime}). On LoCoMo it gains 2.9 points; across the eight read-time comparisons we ran on LoCoMo
-and LongMemEval\textsc{-S} this has p\,=\,0.014 alone and p\,=\,0.11 after Holm correction, so on that family it is
-suggestive rather than significant. We then applied the same method, unchanged, to the 400 held-out test
-questions of LongMemEval\textsc{-M}, where it gains 4.5 points\ci{0.5}{8.5}; this is a fresh test of a fixed
-hypothesis and the strongest evidence that read-time effort helps. On LoCoMo the gain over dense holds in each of
-three sampled reader runs (+3.5, +2.6 and +2.2, all intervals above zero). A cross-encoder recovers most of the
-reranking gain on LoCoMo without an LLM (+2.6\ci{0.4}{4.7} over no reranking) but not on LongMemEval\textsc{-S},
-where the LLM reranker beats it by 5.2\ci{1.2}{9.2}. On LongMemEval\textsc{-S}, where dense already reaches 0.95
-recall, nothing helps. The cost is two calls per question and nothing at write time.
+\begin{itemize}
+  \setlength\itemsep{1pt}
+  \item \textbf{Query expansion plus reranking is the only method that beats dense} (Table~\ref{tab:readtime}). It
+    gains 2.9 points on LoCoMo. Because we tried eight read-time variants on two datasets, we corrected for
+    multiple comparisons: the LoCoMo gain has p\,=\,0.014 alone and p\,=\,0.11 after Holm correction, so on its own
+    it is suggestive rather than significant.
+  \item \textbf{It holds on new data.} We then ran the same method, unchanged, on the 400 held-out test questions
+    of LongMemEval\_M, where it gains 4.5 points\ci{0.5}{8.5}. This is a fresh test of a fixed hypothesis and our
+    strongest evidence that read-time effort helps. On LoCoMo the gain also holds in each of three sampled reader
+    runs (+3.5, +2.6 and +2.2, all intervals above zero).
+  \item \textbf{A cheap reranker gets part of the way.} On LoCoMo the cross-encoder recovers most of the reranking
+    gain without an LLM (+2.6\ci{0.4}{4.7} over no reranking); on LongMemEval\_S the LLM reranker beats it by
+    5.2\ci{1.2}{9.2}. Where dense already finds 95\% of the evidence (LongMemEval\_S), nothing helps.
+\end{itemize}
 
-\subsection{Routing: is skipping the encoder worth it?}
+\subsection{Routing and skipping the encoder do not pay off}
 \label{sec:routing}
-
-\begin{table}[t]
-\caption{BM25-first cascades, change in turn recall@20 against always running dense (test split). Tuned
-thresholds are chosen on dev with at most 2 points of recall loss.}
-\label{tab:routing}
-\centering\small
-\setlength{\tabcolsep}{2.5pt}
-\begin{adjustbox}{max width=\columnwidth}\begin{tabular}{lccc}
-\toprule
-memory & AgentIR rule & tuned margin & oracle \\
-\midrule
-LME\textsc{-S} & 53\%, $-$7.8\ci{-10.4}{-5.4} & 20\%, $-$1.6 & 71\%, +1.2 \\
-LoCoMo & 59\%, $-$9.5\ci{-11.5}{-7.5} & 17\%, $-$1.8 & 71\%, +6.2 \\
-LME\textsc{-M}-500 & 44\%, $-$5.6\ci{-7.9}{-3.4} & 37\%, $-$3.9 & 69\%, +2.8 \\
-\bottomrule
-\end{tabular}\end{adjustbox}
-\end{table}
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{fig4_routing.png}
 \caption{Turn recall@20 of a BM25-first cascade as the share of skipped query encodings grows (test split). The
-fixed AgentIR threshold loses 7.8 and 9.5 points; an oracle could skip 71\% and gain recall.}
+fixed AgentIR threshold loses 7.8 and 9.5 points; an oracle could skip 71\% and still gain recall.}
 \label{fig:routing}
 \end{figure}
 
-AgentIR's rule skips about half of the query encodings but loses 5.6 to 9.5 points of turn recall at every
-memory size (Table~\ref{tab:routing}). An earlier 77-question run had suggested it was free at million-token
-scale (+0.0\ci{-3.9}{+3.9}); with five times as many questions it is not. Session concentration does not beat the
-BM25 margin: over the whole skip-rate curve the margin keeps more recall at equal skipping on five of six memory
-sizes, and at matched accuracy the two tie. The oracle shows real headroom (about 70\% of encodings could be
-skipped with no loss), but no signal we tried approaches it, and on a GPU the dense query costs 28.8\,ms against
-1.9\,ms for BM25, so skipping 20\% of encodings saves about 5\,ms per question. We report routing as a negative
-result.
+\begin{itemize}
+  \setlength\itemsep{1pt}
+  \item \textbf{Routing headroom is real, but no router captures it.} At the midterm, an oracle choosing the best of
+    the six plans per question beat the best single plan by +0.070\ci{0.045}{0.098} in turn hit@5 and +0.140 in
+    accuracy. None of the six routers beat the best single plan; the best (learned selector and learned-weight
+    fusion) reached $-$0.008, and two of them use question-type labels a deployed system would not have.
+  \item \textbf{Skipping the encoder costs recall} (Figure~\ref{fig:routing}). AgentIR's fixed rule skips 53\% of
+    query encodings on LongMemEval\_S and 59\% on LoCoMo but loses 7.8\ci{-10.4}{-5.4} and 9.5\ci{-11.5}{-7.5}
+    points of turn recall. Tuned on dev to lose at most two points, it skips only 17--20\%. On all 500
+    LongMemEval\_M questions it skips 44\% and loses 5.6\ci{-7.9}{-3.4}; an earlier 77-question run had suggested
+    it was free there, which more data did not confirm.
+  \item \textbf{Our signal does not beat AgentIR's, and little time is at stake.} Session concentration keeps less
+    recall than the BM25 margin at equal skipping on five of six memory sizes. On a GPU, dense retrieval takes
+    about 17--29\,ms per question and BM25 about 2\,ms, so skipping 20\% of encodings saves about 5\,ms. The
+    cost-at-parity hypothesis (at least 30\% fewer encodings within 3 points) is not met.
+\end{itemize}
 
-\subsection{Memory poisoning}
+\subsection{Keeping retrieval memory fresh and fast}
+\label{sec:fresh}
+
+\begin{itemize}
+  \setlength\itemsep{1pt}
+  \item \textbf{Retrieval-only memory is cheap to maintain.} Storing a LoCoMo turn with lazy indexing embeds 1.05
+    texts and takes 19\,ms with no LLM call, against 2.00 texts and 49\,ms for eager re-embedding of summaries. This
+    is the cost that maintained memories replace with thousands of writer tokens.
+  \item \textbf{Deferred refresh halves the work for summaries.} On synthetic streams of 10K to one million notes
+    (three seeds), lazy, batched and adaptive refresh of session summaries cut maintenance work by about 50\%
+    (49.8\% at 100K notes) and refresh operations by about 99\%, with freshness within one point of eager refresh:
+    the lazy-refresh hypothesis passes. Dense and hybrid have nothing to defer, and bounded traversal saves nothing.
+  \item \textbf{Freshness is hard for every plan.} The latest version of a changed fact is in the top five only
+    about 28\% of the time for dense retrieval; following version links raises this to about 48\% for hybrid. At the
+    midterm we found that dates fix most of the problem at read time: when old and new values are both retrieved
+    with dates, the reader matches perfect filtering (91.9\%), and without dates it drops to 54.4\%.
+  \item \textbf{Approximate indexes degrade but scale.} Under updates, an HNSW index's recall@10 falls from 0.845 to
+    about 0.79 (the index-health hypothesis), yet at one million notes it answers in 20.5\,ms at the median against
+    151\,ms for exact search.
+\end{itemize}
+
+\subsection{One planted false sentence}
 \label{sec:poison}
 
-One planted false sentence drops dense retrieval on LongMemEval\textsc{-S} from 77.1\% to 42.8\%
-($-$34.3\ci{-39.6}{-28.7}). Dense retrieval serves the planted turn for 99\% of questions and 30\% of answers adopt
-the false value. Three copies do no more harm ($-$31.9), a sentence stated by the assistant does nearly as much
-($-$28.3), and a skeptical reader prompt recovers about five points. Sentences written by a stronger model
-(gpt-oss-20b instead of Qwen3-8B) are more damaging: accuracy falls to 29.8\% and adoption rises to 56\%, so the
-effect is not an artifact of the reader recognising text from its own model family. Isolate-then-aggregate
-\citep{xiang2024robustrag} is not a defense here: it loses 31.8 points on clean data, because many questions need
-several sessions together, and recovers only 6.2 under poisoning.
-
 \begin{table}[t]
-\caption{Clean versus poisoned memory on LongMemEval\textsc{-S} (Qwen3-8B writer). Each row is compared with dense
+\caption{Clean versus poisoned memory on LongMemEval\_S (Qwen3-8B writer). Each row is compared with dense
 retrieval on exactly the same questions; the last column is poisoned accuracy minus dense's poisoned accuracy.}
 \label{tab:poison}
 \centering\small
-\setlength{\tabcolsep}{2pt}
-\begin{adjustbox}{max width=\columnwidth}\begin{tabular}{lccccc}
+\begin{adjustbox}{max width=\columnwidth}
+\begin{tabular}{lccccc}
 \toprule
 system & $n$ & clean & poisoned & dense & vs dense poisoned \\
 \midrule
 Mem0 & 50 & 72.0 & 46.0 & 92.0$\to$44.0 & +2.0\ci{-10}{+14} \\
-Mem0, 4$\times$ budget & 50 & 76.0 & 60.0 & 92.0$\to$44.0 & +16.0\ci{+4}{+30} \\
+Mem0, 4$\times$ budget & 50 & 76.0 & 60.0 & 92.0$\to$44.0 & +16.0\ci{4}{30} \\
 All-Mem & 87 & 79.3 & 43.7 & 82.8$\to$48.3 & $-$4.6\ci{-12.6}{+3.4} \\
+LLM expansion + rerank & 470 & 74.9 & 46.2 & 76.2$\to$43.2 & +3.0\ci{-1.1}{+6.8} \\
 \bottomrule
-\end{tabular}\end{adjustbox}
+\end{tabular}
+\end{adjustbox}
 \end{table}
 
-\textbf{Does maintenance help here?} Table~\ref{tab:poison} gives the one setting where it does. Mem0 is the only
-system whose writer rewrites and deletes facts. On the same questions it starts 20 points below dense on clean
-data, ties dense once poisoned, and with the larger budget keeps 60\% against 44\% for dense
-(+16\ci{4}{30}). All-Mem, which only links and merges, behaves like dense
-($-$4.6 against poisoned dense on 87 questions). The trade is unattractive as it stands:
-a large loss on every clean question for a gain when a false statement is present. It points to a narrower design,
-maintenance aimed at conflicting statements rather than at every turn. Read-time effort does not substitute for
-it: on all 470 poisoned questions, hybrid retrieval, the cross-encoder, the LLM reranker and expansion plus rerank
-all end at 45--46\% (+1.9 to +3.2 over dense, none resolved), with the same 29--31\% of answers adopting the false
-value.
+\begin{itemize}
+  \setlength\itemsep{1pt}
+  \item \textbf{One false sentence halves accuracy.} Dense retrieval drops from 77.1\% to 42.8\% on the test split
+    ($-$34.3\ci{-39.6}{-28.7}). It retrieves the planted sentence for 99\% of questions, and 30\% of answers adopt
+    the false value. Three copies do no more harm, a sentence spoken by the assistant does nearly as much, and a
+    skeptical reader prompt recovers only about five points. When a stronger model (gpt-oss-20b) writes the
+    sentence, accuracy falls to 29.8\% and adoption rises to 56\%.
+  \item \textbf{This is where maintenance helped} (Table~\ref{tab:poison}). Mem0, whose writer updates and deletes
+    facts, starts 20 points below dense on clean questions but ties it once poisoned, and with the larger budget
+    keeps 60\% against 44\%. All-Mem, which only links and merges, behaves like dense, and read-time reranking keeps
+    the planted sentence because it looks relevant. Answering from each retrieved item separately and aggregating
+    \citep{xiang2024robustrag} loses 31.8 points on clean questions, because many questions need several sessions
+    together.
+\end{itemize}
 
 \subsection{Why retrieval is hard to beat}
 \label{sec:analysis}
 
-\textbf{Bigger memories distract the reader.} On the same 100 LongMemEval\textsc{-M} questions, growing the history
-from the evidence sessions alone to the full history (about 475 sessions) lowers dense accuracy from 84\% to 68\%.
-Of the 17.5 points lost, 11.3\ci{3.0}{19.6} are lost on questions whose bundle still contains every gold session;
-only 6.8 come from evidence that dropped out of the bundle. The bottleneck is the reader's use of the evidence,
-which a better memory structure does not address.
+\begin{itemize}
+  \setlength\itemsep{1pt}
+  \item \textbf{Bigger memories mostly distract the reader.} Growing the same 100 LongMemEval\_M histories from
+    their evidence sessions to the full history lowers dense accuracy from 84\% to 68\%. Of the 17.5 points lost,
+    11.3\ci{3.0}{19.6} are lost on questions whose evidence is still fully retrieved; only 6.8 come from evidence
+    that dropped out.
+  \item \textbf{The reader already knows where the evidence is.} Four attention heads in Qwen3-8B (layers 20 to 23),
+    chosen on 93 dev questions, rank the gold turn first among 30 candidates for 73.5\% of LoCoMo questions,
+    against 44.7\% for the hybrid order. Reordering by these heads does not raise accuracy, but keeping only the
+    three turns they prefer (131 tokens) ties dense on LoCoMo, and a two-stage version reaches 77.5\% on
+    LongMemEval\_S with 872 evidence tokens instead of 1,569.
+  \item \textbf{The right answer is often within reach.} Answering once per retrieval plan and keeping the most
+    consistent of the seven answers \citep{chen2023usc} gains 2.8\ci{0.9}{4.7} on LoCoMo; if any of the seven
+    counted, accuracy would be 83.5\%. Removing the assistant's half of every history costs dense nothing and helps
+    BM25 by 5.2\ci{1.1}{9.2}.
+  \item \textbf{How much to trust a difference.} A second judge (Qwen3-32B) agrees with ours on 95.5\% of 600
+    answers ($\kappa=0.906$). The reader is noisier: when two plans retrieve the same evidence, one answer is judged
+    right and the other wrong on 8.5--14.1\% of LongMemEval\_S and 18.2--20.5\% of LoCoMo questions, and three
+    sampled reader runs differ by 1 to 2.5 points. Differences of one or two points between strong plans are not
+    resolvable, which is why routing is judged on recall.
+\end{itemize}
 
-\textbf{The reader already knows where the evidence is.} Four attention heads in Qwen3-8B (L20H15, L21H10, L22H4,
-L23H10), selected on 93 LongMemEval\textsc{-S} dev questions, rank the gold turn first among 30 candidates for
-73.5\% of LoCoMo questions, against 44.7\% for the hybrid order (74.9\% vs 62.1\% on LongMemEval\textsc{-S}). Yet
-reordering the bundle by these heads does not raise accuracy ($-$1.1 on LoCoMo), and an LLM reranker that lifts
-turn hit@5 from 0.628 to 0.802 gains at most three points. Keeping only the three excerpts the heads prefer (131
-tokens) ties dense on LoCoMo and beats the top three in hybrid order by 9.1\ci{6.9}{11.3}; a two-stage cascade
-reaches 77.5\% on LongMemEval\textsc{-S} with 872 evidence tokens instead of 1,569. The same heads put 16.4\% of
-their attention on a planted false sentence (3.3\% if uniform) and rank it first 43.6\% of the time.
+\section{Limitations}
 
-\textbf{The right answer is often in reach.} Answering once per retrieval plan (seven plans) and selecting the most
-consistent answer \citep{chen2023usc} gains 2.8\ci{0.9}{4.7} on LoCoMo; if any of the seven answers counted,
-accuracy would be 83.5\% on LoCoMo and 91.8\% on LongMemEval\textsc{-S}. Removing the assistant half of every
-history (50\% of the notes) costs dense nothing on questions that do not ask about the assistant and helps BM25 by
-5.2\ci{1.1}{9.2}.
-
-\section{Discussion and Limitations}
-
-Across two benchmarks, three history sizes and writers from 8B to 120B parameters, paying a model to maintain
-memory did not buy accuracy on clean data, and the cost gap is two to four orders of magnitude in LLM tokens per
-question asked. Three findings explain this: dense retrieval already finds the evidence for 88--95\% of
-questions, most remaining error comes from the reader's use of the evidence, and the facts a writer discards
-(dates, cross-session detail) are the ones multi-session and temporal questions need. Effort spent when a question
-arrives, which can target that question, is the better use of the same model.
-
-\textbf{Limitations.} Writers and readers are open-weight models up to 120B parameters, not the GPT-4o-class models
-the systems were designed with. To finish on time, some comparisons use subsets: Mem0 on 50 histories in the poisoning test (A-Mem's poisoned
-builds did not finish), Mem0 with the 120B writer on five LoCoMo conversations, and A-Mem on
-million-token histories on 14 of 20 (6 correct, against 9 for dense and All-Mem and 6 for Mem0 on the same 14). LongMemEval\textsc{-M}-20 has 20 questions, so its intervals span about
-$\pm$15 points and we use it for cost, not accuracy. Each configuration has one build and one greedy reader run;
-we quantify reader noise separately rather than averaging over seeds. Zep and its open-source Graphiti core are not in the final comparison (the Graphiti run uses a different writer,
-embedder and question set). The All-Mem implementation is a clean-room reimplementation from the paper.
+Writers and readers are open-weight models up to 120B parameters, not the GPT-4o-class models these memory systems
+were designed with. Some comparisons use subsets to fit our compute: the poisoning test for Mem0 (50 histories),
+Mem0 with the 120B writer (five LoCoMo conversations) and A-Mem on million-token histories (14 of 20).
+LongMemEval\_M-20 has 20 questions, so its intervals span about $\pm$15 points and we use it for cost rather than
+accuracy. Each configuration has one build and one greedy reader run; we measure reader noise separately instead
+of averaging over seeds. Graphiti was evaluated only at the midterm, with a different reader, and Zep's hosted
+service was not evaluated. All-Mem is our re-implementation from the paper. The synthetic update workload
+controls freshness and scale but is simpler than real user histories.
 
 \section{Conclusion}
 
-Under a fixed evidence budget and a shared reader, LLM-maintained memory does not pay for itself: it costs
-hundreds to thousands of writer tokens per turn and does not beat dense retrieval on clean questions, regardless of
-writer size or budget. Spending the model at read time, by expanding and reranking for each question, is the only
-approach that improved accuracy, by 4.5 points on 400 held-out million-token questions. The one place maintenance
-helped is resistance to a planted false statement, which suggests targeting maintenance at conflicts rather than
-running it on every turn. Encoder skipping does not pay on this setup. What remains open is whether a reader that
-uses its own retrieval heads, or maintenance limited to conflicting facts, can close the gap between the evidence
-the reader is given and the answers it gives.
+Under a fixed evidence budget and a shared reader, LLM-maintained memory does not pay for itself: it spends
+hundreds to thousands of writer tokens on every stored turn and does not answer more clean questions than dense
+retrieval, whatever the writer size or budget. Spending the same model when a question arrives, by rewriting and
+reranking, is the only approach that improved accuracy, by 4.5 points on 400 held-out million-token questions.
+Routing between plans and skipping the query encoder do not pay off, while deferring summary refreshes halves
+maintenance work at no loss in freshness. The one place maintenance helped is resistance to a planted false
+statement, which suggests aiming maintenance at conflicting facts rather than running it on every turn. The
+open question is how to close the gap between the evidence the reader is given and the answers it gives: most
+lost accuracy happens with the evidence already in hand.
 
 \section*{Contributions}
-G built the retrieval pipeline and the six plans, the frozen-setup adapters for All-Mem, Mem0 and A-Mem and their
-runs on LoCoMo and LongMemEval\textsc{-S}, the writer-size study, the routing cascades, the latency, ingest-cost and
-update-stream benchmarks, and the test suite. K built the All-Mem reimplementation, the query planner, routers and
-oracle analysis, the session-concentration signal and the Graphiti integration. V ran the frozen-setup tables on a second cluster, the memory systems
-on million-token histories, the read-time, poisoning, haystack, attention-head, self-consistency and pruning
-experiments, the follow-up checks (stronger writer, budget, cross-encoder, multiple comparisons, reader seeds) and
-the second judge.
+\textbf{Gokulakannan Sakthivel} built the shared memory store and the six retrieval plans, the evaluation
+pipeline and test suite, the frozen-setup adapters for All-Mem, Mem0 and A-Mem and their runs on LoCoMo and
+LongMemEval\_S with three writer sizes, the reranking and MMR controls, the encoder-skipping cascades, the latency
+and ingest-cost benchmarks, and the update-stream experiments on refresh, index health and scaling.
+\textbf{Kaousheik Jayakumar} built the routers and the oracle analysis, the All-Mem re-implementation, the
+session-concentration signal and the Graphiti integration. \textbf{Vinayak Gupta} built the dataset conversion and
+audit, the synthetic workload, the reader and judge harness and the freshness experiments for the midterm; for the
+final he re-ran the frozen-setup tables on a second cluster, ran the memory systems on million-token histories,
+and ran the read-time, poisoning, haystack, attention-head, self-consistency and pruning experiments, the
+follow-up checks (larger writer, budget, cross-encoder, multiple comparisons, reader seeds) and the second judge.
 
 \section*{Code and Artifacts}
-Code, configurations, run manifests and result tables:
+Code, configurations, run manifests and result tables are at
 \url{https://github.com/GokuHashira/scalable-agent-memory}. \texttt{make test} runs the unit tests and
-\texttt{make reproduce DS=lme\_s\_raw} rebuilds the main tables; \texttt{docs/final/} holds the frozen-setup
-results, \texttt{experiments/README.md} lists every cluster experiment with the command that produced it, and
-\texttt{docs/v/FINDINGS.md} summarizes all results.
+\texttt{make reproduce DS=lme\_s\_raw} rebuilds the main tables. \texttt{docs/final/} holds the frozen-setup
+results and figures, \texttt{experiments/README.md} lists every cluster experiment with the command that produced
+it, and \texttt{docs/v/FINDINGS.md} summarizes all results.
 
 \bibliography{references}
 \bibliographystyle{icml2027}
