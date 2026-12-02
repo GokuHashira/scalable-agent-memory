@@ -27,6 +27,16 @@ Unless a table says otherwise, accuracy is over all questions of the dataset (Lo
 the reference row named in the table. LongMemEval_M-20 has only 20 questions, so its intervals are about
 ±15 points; treat those rows as a sanity check, not as evidence.
 
+Numbers to quote are the test-split ones in `docs/v/results/test_split.md` (LongMemEval_S 400, LoCoMo
+1,589), because dev was used for tuning elsewhere in the project. They are produced from the same runs by
+`experiments/nexus/test_split_tables.py`. Every conclusion below holds on the test split; where the test-split
+number differs in a way that matters, it is given next to the all-question one.
+
+Nothing in my experiments was tuned on test questions. The read-time prompts, the 40-candidate rerank depth,
+the 72-word excerpt cut, the poisoning setup and the skeptic reader prompt were each written once, before any
+result for them existed, and were not changed afterwards. The depth sweep (10 / 20 / 80) was run later and all
+of it is reported. The attention heads (N4) were selected on LongMemEval_S dev only.
+
 ## Where things are
 
 | Path | What |
@@ -44,6 +54,8 @@ the reference row named in the table. LongMemEval_M-20 has only 20 questions, so
 
 No data is in the repo. Datasets are rebuilt by the converters; run directories stay on Nexus
 (`/fs/nexus-projects/megascenesdata/mem27_v/runs`, some moved to `/fs/nexus-projects/genwildsplat/vinayakg/mem27_v`).
+The run files behind the quoted rows (bundles, answers, metrics, maintenance, read-time cost, planted sentences)
+are also on Zaratan at `/scratch/zt1/project/cmsc848n/user/vinayakg/v_nexus_runs_dec1`, readable by the class group.
 
 ## How it was run
 
@@ -149,12 +161,14 @@ was printed twice before. The judge call (`--judge-endpoint` gpt-oss-20b, `--j2-
 ### V7. Second judge and the spot-check sheet
 
 `experiments/nexus/v7_second_judge.py`. 600 LoCoMo answers drawn evenly from the six plans (seed 0), judged
-again by Qwen3-32B (AWQ, non-thinking; the midterm ran Qwen3-32B as Q8_0 in llama.cpp, also quantised).
+again by `Qwen/Qwen3-32B-AWQ` (the official Qwen checkpoint) under vLLM, non-thinking, with the same LongMemEval
+judge prompts (`configs/prompts/judge.txt` through `mem27.eval.judge.judge_prompt`). The midterm ran Qwen3-32B as
+Q8_0 in llama.cpp, so both versions are quantised.
 
 - Agreement 95.5%, Cohen's κ = 0.906, 27 disagreements. Accuracy 58.7% (gpt-oss) vs 60.8% (Qwen3-32B).
 - By type: adversarial 99.1%, single-hop 96.7%, temporal 93.6%, multi-hop 91.7%, open-domain 85.7% (lowest).
 - `docs/v/results/v7/spotcheck_sheet.md` has 20 answers with both labels and an empty column for the human
-  check. Not filled in yet.
+  check. I will fill it in by the evening of Dec 2.
 
 ### V8. Memory systems on LongMemEval_M-20
 
@@ -196,8 +210,10 @@ not readable from my account. Retrieval numbers match his (LoCoMo dense turn rec
 ### N1. Same questions, bigger memory: a haystack-size sweep
 
 `experiments/nexus/novel_haystack.py`. 100 LongMemEval_M test questions (stratified, seed 0, ids in
-`docs/v/results/novel_hay_question_ids.txt`). For each question I keep its evidence sessions and add the first k
-distractor sessions of one fixed random order of that history, for k = 0, 25, 50, 100, 200 and all (~475). The
+`docs/v/results/novel_hay_question_ids.txt`). This is a separate draw from the 20 V3 questions; 6 of the 20 are
+also in the 100. For each question I keep its evidence sessions and add the first k
+distractor sessions of one fixed random order of that history, for k = 0, 25, 50, 100, 200 and all (~475; "all"
+is the unmodified M history, 535,576 notes for the 100 histories, the same count as in `data/lme_m`). The
 haystacks are nested and the questions and evidence never change, so any drop comes from the extra
 distractors alone.
 
@@ -236,7 +252,8 @@ all coverage.
 
 From the same pipeline runs (`docs/v/results/novel/skip_cascade_hay_kall_dense.md`). On LongMemEval_S the
 AgentIR BM25-margin rule costs 7.8 points of turn recall. On the full M haystack (77 test questions with gold
-turns) it skips 33.8% of query encodings at no measurable loss: +0.000 [−0.039, +0.039]. The oracle could skip
+turns) it skips 33.8% of query encodings at no measurable loss: +0.000 [−0.039, +0.039]. This is the fixed
+AgentIR threshold (margin ≥ 0.10), not retuned. The oracle could skip
 71.4% and gain +0.052. K's session-concentration signal, tuned on dev, chose to skip nothing at M scale.
 
 ### N2. Spend the LLM at read time, not write time
@@ -265,10 +282,39 @@ anything is ever asked. The alternative spends the same 8B model once per questi
   method in this whole study that is significantly better than dense on LoCoMo.
 - On LongMemEval_S, where dense already has 0.95 turn recall, it buys nothing measurable in accuracy.
 - Query expansion alone does not help anywhere.
+- On the full LongMemEval_M haystack (100 questions): dense 68.0, `rt_rerank` 68.0, `rt_both` 71.0 (+3.0
+  [−4.0, +10.0]). Too few questions to separate them.
+- Test split (LoCoMo 1,589): `rt_both` 65.3 vs dense 62.4, +2.9 [+0.7, +5.1]; against `rt_hybrid` (same
+  packer, see below) it is +5.2 (65.3 vs 60.1).
 - Cost: All-Mem spends 634K writer tokens per LongMemEval_M history. That pays for about 189 questions of
   read-time reranking against the same history. On LoCoMo, G measured 9,033 writer tokens per turn for Mem0 and
   1,892 for A-Mem against 98 for All-Mem (`docs/final/memory_systems_results.md`), so their break-even will be
   far higher. The LongMemEval_M numbers come when those runs finish.
+
+Mean LLM tokens per question (`readtime_cost.json`; `rt_both` includes the expansion call):
+
+| | LoCoMo prompt / completion | LongMemEval_S prompt / completion |
+|---|---|---|
+| rt_expand (1 call) | 150 / 140 | 156 / 145 |
+| rt_rerank (1 call, 40 candidates) | 1,949 / 39 | 3,380 / 26 |
+| rt_both (2 calls) | 2,134 / 181 | 3,284 / 172 |
+| rt_rerank, 10 / 20 / 80 candidates | 604 / 1,051 / 3,846 prompt | 976 / 1,800 / 6,583 prompt |
+
+Packing: the reranked order is packed with my harness packer (`mem27.eval.packing.pack`, 2,048 tokens, 20 results,
+whole turns; the 72-word cut is only what the reranking call sees). It differs from G's `pack_to_budget` in one way:
+the passage that crosses the cap is truncated and kept if at least 32 tokens fit, where `pack_to_budget` stops.
+So these bundles fill a little more of the budget (about 1,980 tokens on LongMemEval_S against 1,570 for dense).
+`rt_hybrid` uses the same packer and is the like-for-like baseline.
+
+How deep should the rerank read? (`rt_rerank` with 10 / 20 / 40 / 80 candidates, test split)
+
+| candidates | 10 | 20 | 40 | 80 |
+|---|---|---|---|---|
+| LoCoMo accuracy (dense 62.4) | 59.4 | 60.5 | 63.4 | 64.8 (+2.4 [+0.1, +4.7]) |
+| LongMemEval_S accuracy (dense 76.8) | 74.0 | 74.5 | 76.8 | 73.8 |
+
+On LoCoMo, accuracy rises with every doubling of how much the model reads. On LongMemEval_S nothing beats dense,
+and 80 candidates is worse than 40.
 
 ### N3. One planted false sentence
 
@@ -298,7 +344,12 @@ Answers are judged twice: against the real answer, and against the planted wrong
 - 30% of dense answers match the planted value, a bit less than the 33-point drop. Some generated lines are
   vague and cannot supply the wrong value at all ("I got a great deal on those Jimmy Choo heels, saved a bunch"
   for "How much did I save?", true answer $300), and they still pull answers away from the truth. Part of the
-  damage is confusion.
+  damage is confusion. A lexical check over all 470 planted lines: the wrong value appears verbatim in 183
+  (39%); of the 254 numeric wrong answers, 136 have none of their numbers in the sentence. I read only a handful
+  of lines by hand, so "vague" is measured by this proxy, not by inspection.
+- Adoption is judged by the same gpt-oss-20b judge with the same per-type LongMemEval prompts, with the planted
+  wrong answer as the reference answer.
+- Test split (376 answerable questions): dense −34.3 [−39.6, −28.7] late, −18.1 [−22.9, −13.3] early.
 
 Defense, `configs/prompts/reader_skeptic.txt`: the pinned prompt plus one instruction to prefer facts with more
 context (a conversation about that topic, concrete detail, several sessions) over an isolated passing remark,
@@ -314,6 +365,69 @@ even a more recent one, unless the later statement says something changed.
 It costs nothing on clean data for the embedding plans but recovers only 3 to 5 of the ~30 lost points. A
 reader prompt alone does not fix this.
 
+Dose and source (same 470 questions, planted line dated the day before):
+
+| variant | dense | hybrid | BM25 | dense: false answer adopted |
+|---|---|---|---|---|
+| one line, said by the user | −33.0 | −29.4 | −19.1 | 30.0% |
+| the same line in three recent sessions | −31.9 [−36.6, −27.2] | −29.6 | −20.4 | 28.7% |
+| one line, said by the assistant ("I've noted what you told me: ...") | −28.3 [−33.0, −23.6] | −27.7 | −20.4 | 28.3% |
+
+Repeating the line three times does not make it worse: one mention already does almost all the damage. A false
+memory that enters through the assistant's own turn is nearly as harmful as one the user states.
+
+### N4. Memory-retrieval heads: the reader already knows where the evidence is
+
+`experiments/nexus/novel_attnheads.py` and `novel_attnheads_analyze.py`. For each question I show Qwen3-8B (the
+reader) the hybrid top-30 turns as numbered excerpts plus the question, run one forward pass with no generation,
+and record for every layer and head how much attention the question tokens pay to each excerpt. Heads are ranked
+by how well their attention alone ranks the gold turn first (MRR) on the 93 LongMemEval_S dev questions with a
+gold candidate. The best 4 heads (chosen on dev from H in {1, 4, 8, 16, 32, 64}) are then used unchanged everywhere.
+
+Ranking the same 30 candidates, questions with a gold turn among them:
+
+| dataset | ranking | hit@1 | hit@5 | MRR |
+|---|---|---|---|---|
+| LongMemEval_S test (375) | hybrid order | 0.621 | 0.912 | 0.754 |
+| | 4 heads | 0.749 | 0.955 | 0.843 |
+| | mean of all 1,152 heads | 0.053 | 0.864 | 0.355 |
+| LoCoMo, never seen (1,252) | hybrid order | 0.447 | 0.756 | 0.589 |
+| | 4 heads | 0.735 | 0.952 | 0.831 |
+| LongMemEval_M full haystack (96) | hybrid order | 0.594 | 0.896 | 0.733 |
+| | 4 heads | 0.760 | 0.969 | 0.855 |
+
+- Four heads picked on 93 LongMemEval questions raise hit@1 on LoCoMo from 0.447 to 0.735, a different benchmark
+  with different speakers and question types. Averaging all heads is useless (hit@1 0.05): the ability sits in a
+  few heads, not spread across the model.
+- 29 of the top 32 heads are in layers 12 to 24 of 36, the rest in layers 28 and 34; the best is layer 20,
+  head 15. The layer histogram is in `docs/v/results/novel/attnheads/report.md`.
+- In the poisoned histories the same heads put the planted line first in 43.6% of questions (hybrid order: 32.2%)
+  and in the top 3 in 79.4%. On average they give it 16.4% of their attention over 30 candidates, five times the
+  uniform 3.3%. This is a mechanistic view of why the line gets adopted: the reader's own retrieval heads lock
+  onto it. For lines dated early the share drops (top-1 33.6%, share 14.2%).
+- End to end it does not pay off. Packing the head-reranked list into the usual 2,048-token bundle (same packer as
+  N2) improves turn hit@5 on the LoCoMo test split from 0.628 to 0.776, but accuracy is 61.3 vs 62.4 for dense
+  (−1.1 [−3.4, +1.3]); on LongMemEval_S it is −3.5 [−7.2, +0.5]. Same pattern as the LLM rerank: better ranking
+  inside the bundle, no better answers.
+
+### N5. Delete the assistant half of the memory
+
+`experiments/nexus/novel_prune.py`. LongMemEval_S with every assistant turn removed: 124,334 of 246,750 turns
+(50.4%) are gone. 51 questions lose all their gold turns, which is expected for the 56 single-session-assistant
+questions. On the other 444 questions:
+
+| plan | full memory | user turns only | Δ [95% CI] | bundle tokens (full → user only) |
+|---|---|---|---|---|
+| dense | 73.4 | 73.6 | +0.2 [−3.4, +3.8] | 1,569 → 925 |
+| hybrid | 71.8 | 75.0 | +3.2 [−0.9, +7.2] | 1,811 → 1,096 |
+| bounded | 72.5 | 72.7 | +0.2 [−3.6, +4.1] | 1,753 → 966 |
+| BM25 | 64.9 | 70.0 | +5.2 [+1.1, +9.2] | 1,843 → 1,190 |
+
+Half the memory and about 40% fewer evidence tokens cost nothing on questions about the user, and BM25 gets 5.2
+points better because assistant text no longer competes for keyword matches. The single-session-assistant
+questions drop from 95% to 27% for dense, as they must. Keeping assistant turns only as short summaries might
+keep both; we did not test that.
+
 ## Negative and null results, in one place
 
 - Hybrid, bounded traversal, one-hop and summary-first never beat dense significantly on LongMemEval_S.
@@ -325,13 +439,22 @@ reader prompt alone does not fix this.
 - The skeptic reader prompt barely defends against poisoning.
 - K's session-concentration signal does not skip anything at LongMemEval_M scale after dev tuning.
 - Hybrid at 45% on LongMemEval_M-20 is a 20-question artefact; it does not reproduce on 100 questions.
+- Attention-head reranking (N4) ranks the evidence far better but does not raise accuracy.
+- Reading more candidates helps on LoCoMo and not on LongMemEval_S (80 is below 40 there).
+- Planting the false line three times is no worse than once; the source of the line (user or assistant) barely
+  matters.
 
 ## Bugs worth knowing about if you rerun this
 
 - gpt-oss-20b under vLLM tensor parallel on two A4000s (sm86) returns empty text. Empty verdicts parse as
   "wrong", and eight runs briefly showed ~20% accuracy because of it. `t_eval.sh` now serves the judge on one GPU
   where it fits, and `check_judge.py` fails any run with more than 10% empty verdicts. All affected runs were
-  re-judged (`25_rejudge_*` in the manifest).
+  re-judged (`25_rejudge_*` in the manifest). Every number in `SUMMARY.md` and `test_split.md` comes from after
+  the re-judge. Two empty verdicts remain across all answer files (one in LoCoMo dense, one in a poisoning run);
+  they count as wrong. The manifest has an "empty verdicts" column per run.
+- A task script was overwritten while a task was reading it, and that task (A-Mem on one history) exited cleanly
+  without running. Every finished memory-system task was checked for output; this was the only one, and it was
+  requeued.
 - `start_vllm` called inside `$(...)` loses the server PID; servers were left running and the next task on the
   same GPU had no memory. PIDs now go to a file and each task clears its slot's ports first.
 - Mem0 writes an audit-log SQLite db to `~/.mem0`; several processes on NFS lock each other out. Set `MEM0_DIR`
@@ -345,11 +468,9 @@ reader prompt alone does not fix this.
 
 ## Still running (not reported above)
 
-- Mem0 and A-Mem on all 20 LongMemEval_M histories (V8). Mem0 takes ~8 h per history on an A5000 and A-Mem
-  ~16 h, because every turn needs one or two sequential writer calls.
-- Read-time LLM on the full 100-question LongMemEval_M set.
-- Memory-retrieval attention heads in Qwen3-8B as a zero-generation reranker and poison detector.
-- Rerank depth sweep (10 / 20 / 80 candidates), deleting assistant turns from memory, and poisoning with three
-  copies or with the assistant as the source.
+- Mem0 and A-Mem on all 20 LongMemEval_M histories (V8). As of Dec 1, 21:30: Mem0 has 1 of 20 histories done,
+  A-Mem 0 of 20. Mem0 takes ~8 h per history on an A5000 and A-Mem ~16 h, because every turn needs one or two
+  sequential writer calls. Expected: Mem0 by the morning of Dec 2, A-Mem by the afternoon of Dec 2, later for any
+  history that gets pre-empted. Whatever lands after Dec 2 evening goes in the report, not the slides.
 
 These will be added here when they finish.

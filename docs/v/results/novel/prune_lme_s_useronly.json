@@ -1,0 +1,7 @@
+{
+  "source": "data/lme_s",
+  "user_turns_kept": 122416,
+  "assistant_turns_dropped": 124334,
+  "fraction_dropped": 0.503886524822695,
+  "questions_that_lost_all_gold_turns": 51
+}
