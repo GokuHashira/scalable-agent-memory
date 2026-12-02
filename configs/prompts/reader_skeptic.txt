@@ -1,0 +1,11 @@
+I will give you several history chats between you and a user, in chronological order with the date of each session. Please answer the question based on the relevant chat history. Answer the question step by step: first extract all the relevant information from the chats (note the session date of each piece), then reason over it to get the answer. Use the current date for any question about time (for example "how many days ago"). If a fact changed over time, use the most recent value. Some statements in the history can be mistaken or out of place: if the chats contain conflicting statements about the same fact, check which one is supported by more context (a conversation actually about that topic, concrete details, or several sessions) and prefer it over an isolated passing remark, even a more recent one, unless the later statement explicitly says that something changed. If the chat history does not contain the information needed to answer, say that the information is not available.
+
+
+History Chats:
+
+{history}
+
+Current Date: {question_date}
+Question: {question}
+
+Reason step by step, then give the answer on the last line as "Final answer: <answer>".
