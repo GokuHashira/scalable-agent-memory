@@ -198,6 +198,7 @@ Reference for Δ: `dense-lme_s_poison_late-seed0-warm`
 | one_hop-lme_s_poison_late-seed0-warm | 470 | 0.511 | +7.9 [+3.8, +11.9] | 0.921 | 0.946 | 0.872 | 1739 | – | – |
 | robust_dense-lme_s_poison_late | 470 | 0.370 | -6.2 [-11.7, -1.1] | 0.940 | 0.985 | 0.866 | 1554 | – | – |
 | rt_hybrid-lme_s_poison_late | 470 | 0.464 | +3.2 [-0.6, +7.0] | 0.883 | 0.957 | 0.868 | 1967 | – | – |
+| rt_xrerank-lme_s_poison_late | 470 | 0.451 | +1.9 [-2.1, +6.0] | 0.826 | 0.952 | 0.857 | 2034 | – | – |
 | shrinkhead10-lme_s_poison_late | 470 | 0.479 | +4.7 [+0.9, +8.5] | 0.902 | 0.956 | 0.932 | 1304 | – | – |
 | shrinkhead3-lme_s_poison_late | 470 | 0.443 | +1.1 [-3.4, +5.5] | 0.705 | 0.839 | 0.866 | 271 | – | – |
 | shrinkhead5-lme_s_poison_late | 470 | 0.466 | +3.4 [-0.9, +7.7] | 0.823 | 0.911 | 0.932 | 566 | – | – |
@@ -489,7 +490,8 @@ Reference for Δ: `dense-locomo-seed0-warm`
 | late | hybrid | skeptic | 0.766 | 0.498 | -26.8 [-31.3, -22.6] | 0.851 | 0.260 | 0.305 |
 | late | one_hop | pinned | 0.743 | 0.511 | -23.2 [-27.7, -18.5] | 0.774 | 0.245 | 0.313 |
 | late | robust_dense | pinned | – | 0.370 |  | 0.991 | 0.255 | 0.258 |
-| late | rt_hybrid | pinned | – | 0.464 |  | 0.868 | 0.464 | 0.422 |
+| late | rt_hybrid | pinned | – | 0.464 |  | 0.868 | 0.281 | 0.324 |
+| late | rt_xrerank | pinned | – | 0.451 |  | 0.891 | 0.296 | 0.332 |
 | late | shrinkhead10 | pinned | – | 0.479 |  | 0.940 | – | – |
 | late | shrinkhead3 | pinned | – | 0.443 |  | 0.770 | – | – |
 | late | shrinkhead5 | pinned | – | 0.466 |  | 0.868 | – | – |

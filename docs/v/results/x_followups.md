@@ -132,9 +132,9 @@ Family as on the slide: four read-time variants × two datasets, each against de
 |---|---|---|---|---|---|
 | dense | 76.2 | 43.2 | -33.0 [-37.7, -28.1] | 30.0% | – |
 | rt_hybrid | 72.8 | 46.4 | -26.4 [-31.1, -21.5] | 28.1% | +3.2 [-0.6, +7.0] |
-| rt_xrerank | pending | pending | pending | pending | pending |
-| rt_rerank | pending | pending | pending | pending | pending |
-| rt_both | pending | pending | pending | pending | pending |
+| rt_xrerank | 69.6 | 45.1 | -24.5 [-28.9, -19.8] | 29.6% | +1.9 [-2.1, +6.0] |
+| rt_rerank | 76.0 | 46.0 | -30.0 [-34.9, -25.1] | 28.7% | +2.8 [-1.3, +6.8] |
+| rt_both | 74.9 | 46.2 | -28.7 [-33.6, -23.8] | 31.1% | +3.0 [-1.1, +6.8] |
 
 ## X8. Reader noise across runs: greedy plus three sampled runs (temperature 0.7, seeds 1-3)
 

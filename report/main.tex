@@ -8,7 +8,7 @@
 \newcommand{\theHalgorithm}{\arabic{algorithm}}
 \usepackage[preprint]{icml2027}
 \usepackage{amsmath}
-\usepackage{amssymb}
+\usepackage{amssymb}\usepackage{adjustbox}
 
 % Use a course footer while keeping the official ICML style file intact.
 \makeatletter
@@ -197,12 +197,13 @@ resolvable, and we rely on recall where possible.
 \label{sec:plans}
 
 \begin{table}[t]
-\caption{Retrieval plans, test split. Turn recall@20 and accuracy (\%); \dpm{} is paired against dense with a
-95\% bootstrap interval. Dense, hybrid, bounded traversal and one-hop are statistically tied.}
+\caption{Retrieval plans, test split (rerun of the same pipeline on a second cluster; G's run gives dense 62.7 on
+LoCoMo). Turn recall@20 and accuracy (\%); \dpm{} is paired against dense with a 95\% bootstrap interval. Dense,
+hybrid, bounded traversal and one-hop are statistically tied.}
 \label{tab:plans}
 \centering\small
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{lcccc}
+\begin{adjustbox}{max width=\columnwidth}\begin{tabular}{lcccc}
 \toprule
  & \multicolumn{2}{c}{LongMemEval\textsc{-S}} & \multicolumn{2}{c}{LoCoMo} \\
 plan & R@20 & acc.\ (\dpm) & R@20 & acc.\ (\dpm) \\
@@ -214,7 +215,7 @@ one-hop    & .924 & $-$2.2\ci{-5.8}{+1.2} & .755 & +0.9\ci{-1.3}{+3.2} \\
 BM25       & .762 & $-$7.5\ci{-12.0}{-3.2} & .583 & $-$8.2\ci{-10.8}{-5.6} \\
 summary-first & -- & 72.8 & -- & 44.9 \\
 \bottomrule
-\end{tabular}
+\end{tabular}\end{adjustbox}
 \end{table}
 
 Table~\ref{tab:plans} shows that once the setup is frozen, the best plan no longer changes from table to table:
@@ -237,7 +238,7 @@ subset (dense 84.0; minimum detectable difference about 15 points).}
 \label{tab:memsys}
 \centering\small
 \setlength{\tabcolsep}{2pt}
-\begin{tabular}{llcccr}
+\begin{adjustbox}{max width=\columnwidth}\begin{tabular}{llcccr}
 \toprule
 system & writer & acc. & \dpm{} vs dense & tok/turn & LME\textsc{-S}\,100 \\
 \midrule
@@ -251,8 +252,17 @@ Mem0 & Qwen3-32B & 64.6 & +1.9\ci{-0.7}{+4.4} & 9,112 & \\
 A-Mem (direct) & Qwen3-8B & 56.5 & $-$6.2\ci{-8.6}{-3.8} & 1,878 & 72.0 \\
 A-Mem (direct) & Qwen3-32B & 52.3 & $-$10.4\ci{-12.9}{-7.9} & -- & \\
 \bottomrule
-\end{tabular}
+\end{tabular}\end{adjustbox}
 \end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig1_accuracy_vs_cost.png}
+\caption{Answer accuracy on LoCoMo (test, 1,589 questions) against the LLM tokens spent per ingested turn, with
+95\% intervals. Retrieval-only plans spend nothing at write time; no maintained memory is resolved above the
+dense line, whatever the writer.}
+\label{fig:cost}
+\end{figure}
 
 \textbf{Clean data.} No maintained memory is resolved as better than dense retrieval (Table~\ref{tab:memsys}).
 All-Mem ties dense because its consolidation rarely fires: it returns the same evidence set as dense for 1,894 of
@@ -299,7 +309,7 @@ one million notes HNSW answers in 20.5\,ms at the median against 151\,ms for exa
 \label{tab:readtime}
 \centering\small
 \setlength{\tabcolsep}{3pt}
-\begin{tabular}{lccc}
+\begin{adjustbox}{max width=\columnwidth}\begin{tabular}{lccc}
 \toprule
  & LoCoMo & LME\textsc{-S} & LME\textsc{-M}-500 \\
 \midrule
@@ -310,7 +320,7 @@ LLM listwise rerank & 63.4 & 76.8 & 64.5 \\
 LLM expansion + rerank & \textbf{65.3} & 76.5 & \textbf{70.2} \\
 \quad \dpm{} vs dense & +2.9\ci{+0.7}{+5.1} & $-$0.2 & +4.5\ci{+0.5}{+8.5} \\
 \bottomrule
-\end{tabular}
+\end{tabular}\end{adjustbox}
 \end{table}
 
 Query expansion followed by listwise reranking is the only method that beats dense retrieval
@@ -333,7 +343,7 @@ thresholds are chosen on dev with at most 2 points of recall loss.}
 \label{tab:routing}
 \centering\small
 \setlength{\tabcolsep}{2.5pt}
-\begin{tabular}{lccc}
+\begin{adjustbox}{max width=\columnwidth}\begin{tabular}{lccc}
 \toprule
 memory & AgentIR rule & tuned margin & oracle \\
 \midrule
@@ -341,8 +351,16 @@ LME\textsc{-S} & 53\%, $-$7.8\ci{-10.4}{-5.4} & 20\%, $-$1.6 & 71\%, +1.2 \\
 LoCoMo & 59\%, $-$9.5\ci{-11.5}{-7.5} & 17\%, $-$1.8 & 71\%, +6.2 \\
 LME\textsc{-M}-500 & 44\%, $-$5.6\ci{-7.9}{-3.4} & 37\%, $-$3.9 & 69\%, +2.8 \\
 \bottomrule
-\end{tabular}
+\end{tabular}\end{adjustbox}
 \end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig4_routing.png}
+\caption{Turn recall@20 of a BM25-first cascade as the share of skipped query encodings grows (test split). The
+fixed AgentIR threshold loses 7.8 and 9.5 points; an oracle could skip 71\% and gain recall.}
+\label{fig:routing}
+\end{figure}
 
 AgentIR's rule skips about half of the query encodings but loses 5.6 to 9.5 points of turn recall at every
 memory size (Table~\ref{tab:routing}). An earlier 77-question run had suggested it was free at million-token
@@ -371,7 +389,7 @@ retrieval on exactly the same questions; the last column is poisoned accuracy mi
 \label{tab:poison}
 \centering\small
 \setlength{\tabcolsep}{2pt}
-\begin{tabular}{lccccc}
+\begin{adjustbox}{max width=\columnwidth}\begin{tabular}{lccccc}
 \toprule
 system & $n$ & clean & poisoned & dense & vs dense poisoned \\
 \midrule
@@ -379,7 +397,7 @@ Mem0 & 50 & 72.0 & 46.0 & 92.0$\to$44.0 & +2.0\ci{-10}{+14} \\
 Mem0, 4$\times$ budget & 50 & 76.0 & 60.0 & 92.0$\to$44.0 & +16.0\ci{+4}{+30} \\
 All-Mem & 87 & 79.3 & 43.7 & 82.8$\to$48.3 & $-$4.6\ci{-12.6}{+3.4} \\
 \bottomrule
-\end{tabular}
+\end{tabular}\end{adjustbox}
 \end{table}
 
 \textbf{Does maintenance help here?} Table~\ref{tab:poison} gives the one setting where it does. Mem0 is the only
@@ -388,7 +406,10 @@ data, ties dense once poisoned, and with the larger budget keeps 60\% against 44
 (+16\ci{4}{30}). All-Mem, which only links and merges, behaves like dense
 ($-$4.6 against poisoned dense on 87 questions). The trade is unattractive as it stands:
 a large loss on every clean question for a gain when a false statement is present. It points to a narrower design,
-maintenance aimed at conflicting statements rather than at every turn.
+maintenance aimed at conflicting statements rather than at every turn. Read-time effort does not substitute for
+it: on all 470 poisoned questions, hybrid retrieval, the cross-encoder, the LLM reranker and expansion plus rerank
+all end at 45--46\% (+1.9 to +3.2 over dense, none resolved), with the same 29--31\% of answers adopting the false
+value.
 
 \subsection{Why retrieval is hard to beat}
 \label{sec:analysis}
@@ -424,8 +445,8 @@ questions, most remaining error comes from the reader's use of the evidence, and
 arrives, which can target that question, is the better use of the same model.
 
 \textbf{Limitations.} Writers and readers are open-weight models up to 120B parameters, not the GPT-4o-class models
-the systems were designed with. To finish on time, some comparisons use subsets: Mem0 and A-Mem on a 50- and
-25-history subset in the poisoning test, Mem0 with the 120B writer on five LoCoMo conversations, and A-Mem on
+the systems were designed with. To finish on time, some comparisons use subsets: Mem0 on 50 histories in the poisoning test (A-Mem's poisoned
+builds did not finish), Mem0 with the 120B writer on five LoCoMo conversations, and A-Mem on
 million-token histories on 14 of 20 (6 correct, against 9 for dense and All-Mem and 6 for Mem0 on the same 14). LongMemEval\textsc{-M}-20 has 20 questions, so its intervals span about
 $\pm$15 points and we use it for cost, not accuracy. Each configuration has one build and one greedy reader run;
 we quantify reader noise separately rather than averaging over seeds. Zep and its open-source Graphiti core are not in the final comparison (the Graphiti run uses a different writer,

@@ -149,6 +149,7 @@ Models for every row: embedder Qwen/Qwen3-Embedding-0.6B; reader Qwen/Qwen3-8B (
 | rt_both-hay_kall | hay_kall | 100 | 100 | 100 | 0 | 100 | 0 | vulcan34 (NVIDIA RTX A5000, Slurm job 8679843) | 56_eval_rt_both_hay_kall |
 | rt_both-lme_m_20 | lme_m_20 | 20 | 20 | 20 | 0 | 20 | 0 | vulcan33 (NVIDIA RTX A5000, Slurm job 8679842) | 56_eval_rt_both_lme_m_20 |
 | rt_both-lme_s | lme_s | 500 | 500 | 500 | 0 | 500 | 0 | vulcan33 (NVIDIA RTX A5000, Slurm job 8679844) | 56_eval_rt_both_lme_s |
+| rt_both-lme_s_poison_late | lme_s_poison_late | 470 | 470 | 0 | 0 | 0 | 0 |  | 53_rtpoison_eval_rt_both |
 | rt_both-lmem_s0 | lmem_s0 | 50 | 50 | 50 | 0 | 50 | 0 | tron33 (NVIDIA RTX A4000, Slurm job 8692265) | 58_lmem_evalrt_lmem_s0 |
 | rt_both-lmem_s1 | lmem_s1 | 50 | 50 | 50 | 0 | 50 | 0 | tron06 (NVIDIA RTX A4000, Slurm job 8692263) | 58_lmem_evalrt_lmem_s1 |
 | rt_both-lmem_s2 | lmem_s2 | 50 | 50 | 50 | 0 | 50 | 0 | vulcan46 (NVIDIA H200, Slurm job 8692241) | 58_lmem_evalrt_lmem_s2 |
@@ -166,7 +167,7 @@ Models for every row: embedder Qwen/Qwen3-Embedding-0.6B; reader Qwen/Qwen3-8B (
 | rt_expand-locomo | locomo | 1986 | 1986 | 1986 | 0 | 1986 | 0 | vulcan33 (NVIDIA RTX A5000, Slurm job 8679842) | 56_eval_rt_expand_locomo |
 | rt_hybrid-hay_kall | hay_kall | 100 | 100 | 100 | 0 | 100 | 0 | vulcan34 (NVIDIA RTX A5000, Slurm job 8680502) | 56_eval_rt_hybrid_hay_kall |
 | rt_hybrid-lme_m_20 | lme_m_20 | 20 | 20 | 20 | 0 | 20 | 0 | vulcan33 (NVIDIA RTX A5000, Slurm job 8679842) | 56_eval_rt_hybrid_lme_m_20 |
-| rt_hybrid-lme_s | lme_s | 500 | 500 | 500 | 0 | 500 | 0 | vulcan43 (NVIDIA RTX A4000, Slurm job 8680460) | 56_eval_rt_hybrid_lme_s |
+| rt_hybrid-lme_s | lme_s | 500 | 500 | 500 | 0 | 500 | 0 |  | 53_rtpoison_eval_rt_hybrid |
 | rt_hybrid-lme_s_poison_late | lme_s_poison_late | 470 | 470 | 470 | 0 | 470 | 0 |  | 53_rtpoison_eval_rt_hybrid |
 | rt_hybrid-lmem_s0 | lmem_s0 | 50 | 50 | 50 | 0 | 50 | 0 | tron33 (NVIDIA RTX A4000, Slurm job 8692265) | 58_lmem_evalrt_lmem_s0 |
 | rt_hybrid-lmem_s1 | lmem_s1 | 50 | 50 | 50 | 0 | 50 | 0 | tron06 (NVIDIA RTX A4000, Slurm job 8692263) | 58_lmem_evalrt_lmem_s1 |
@@ -182,6 +183,7 @@ Models for every row: embedder Qwen/Qwen3-Embedding-0.6B; reader Qwen/Qwen3-8B (
 | rt_rerank-hay_kall | hay_kall | 100 | 100 | 100 | 0 | 100 | 0 | cml17 (NVIDIA RTX A4000+NVIDIA RTX A4000, Slurm job 8680457) | 56_eval_rt_rerank_hay_kall |
 | rt_rerank-lme_m_20 | lme_m_20 | 20 | 20 | 20 | 0 | 20 | 0 | tron22 (NVIDIA RTX A4000, Slurm job 8680456) | 56_eval_rt_rerank_lme_m_20 |
 | rt_rerank-lme_s | lme_s | 500 | 500 | 500 | 0 | 500 | 0 | tron22 (NVIDIA RTX A4000, Slurm job 8680456) | 56_eval_rt_rerank_lme_s |
+| rt_rerank-lme_s_poison_late | lme_s_poison_late | 470 | 470 | 470 | 0 | 470 | 0 |  | 53_rtpoison_eval_rt_rerank |
 | rt_rerank-lmem_s0 | lmem_s0 | 50 | 50 | 50 | 0 | 50 | 0 | tron33 (NVIDIA RTX A4000, Slurm job 8692265) | 58_lmem_evalrt_lmem_s0 |
 | rt_rerank-lmem_s1 | lmem_s1 | 50 | 50 | 50 | 0 | 50 | 0 | tron06 (NVIDIA RTX A4000, Slurm job 8692263) | 58_lmem_evalrt_lmem_s1 |
 | rt_rerank-lmem_s2 | lmem_s2 | 50 | 50 | 50 | 0 | 50 | 0 | vulcan46 (NVIDIA H200, Slurm job 8692241) | 58_lmem_evalrt_lmem_s2 |
@@ -200,8 +202,8 @@ Models for every row: embedder Qwen/Qwen3-Embedding-0.6B; reader Qwen/Qwen3-8B (
 | rt_rerank_d80-lme_s | lme_s | 500 | 500 | 500 | 0 | 500 | 0 | vulcan34 (NVIDIA RTX A5000, Slurm job 8679843) | 67_eval_rt_rerank_d80_lme_s |
 | rt_rerank_d80-locomo | locomo | 1986 | 1986 | 1986 | 0 | 1986 | 0 | vulcan38 (NVIDIA RTX A4000+NVIDIA RTX A4000, Slurm job 8682483) | 67_eval_rt_rerank_d80_locomo |
 | rt_xrerank-hay_kall | hay_kall | 100 | 100 | 100 | 0 | 100 | 0 | gammagpu13 (NVIDIA RTX A6000, Slurm job 8680500) | 61_eval_xrerank_hay_kall |
-| rt_xrerank-lme_s | lme_s | 500 | 500 | 500 | 0 | 500 | 0 | vulcan42 (NVIDIA RTX A4000, Slurm job 8692267) | 61_eval_xrerank_lme_s |
-| rt_xrerank-lme_s_poison_late | lme_s_poison_late | 470 | 470 | 0 | 0 | 0 | 0 |  | 53_rtpoison_eval_rt_xrerank |
+| rt_xrerank-lme_s | lme_s | 500 | 500 | 500 | 0 | 500 | 0 |  | 53_rtpoison_eval_rt_xrerank |
+| rt_xrerank-lme_s_poison_late | lme_s_poison_late | 470 | 470 | 470 | 0 | 470 | 0 |  | 53_rtpoison_eval_rt_xrerank |
 | rt_xrerank-lmem_s0 | lmem_s0 | 50 | 50 | 50 | 0 | 50 | 0 | tron33 (NVIDIA RTX A4000, Slurm job 8692265) | 58_lmem_evalrt_lmem_s0 |
 | rt_xrerank-lmem_s1 | lmem_s1 | 50 | 50 | 50 | 0 | 50 | 0 | tron06 (NVIDIA RTX A4000, Slurm job 8692263) | 58_lmem_evalrt_lmem_s1 |
 | rt_xrerank-lmem_s2 | lmem_s2 | 50 | 50 | 50 | 0 | 50 | 0 | vulcan46 (NVIDIA H200, Slurm job 8692241) | 58_lmem_evalrt_lmem_s2 |
@@ -301,7 +303,7 @@ Models for every row: embedder Qwen/Qwen3-Embedding-0.6B; reader Qwen/Qwen3-8B (
 | x2_allmem_q8b_k20_big |  | None | 1986 | 1986 | 0 | 1986 | 0 | vulcan46 (NVIDIA H200, Slurm job 8692240) | 57_x2eval_allmem_q8b |
 | x2_amem_q8b |  | None | 999 | 999 | 0 | 0 | 0 | vulcan46 (NVIDIA H200, Slurm job 8692241) | 74_x2_amem_q8b_conv-26 |
 | x2_amem_q8b_big |  | None | 999 | 999 | 0 | 0 | 0 | tron30 (NVIDIA RTX A4000, Slurm job 8682467) | 57_x2eval_amem_q8b |
-| x2_amem_q8b_direct |  | None | 999 | 0 | 0 | 0 | 0 | tron30 (NVIDIA RTX A4000, Slurm job 8682467) | 57_x2eval_amem_q8b |
+| x2_amem_q8b_direct |  | None | 999 | 999 | 0 | 0 | 0 | tron30 (NVIDIA RTX A4000, Slurm job 8682467) | 57_x2eval_amem_q8b |
 | x2_amem_q8b_direct_big |  | None | 999 | 0 | 0 | 0 | 0 | tron30 (NVIDIA RTX A4000, Slurm job 8682467) | 57_x2eval_amem_q8b |
 | x2_mem0_oss120b |  | None | 999 | 999 | 0 | 999 | 0 | vulcan33 (NVIDIA RTX A5000, Slurm job 8692235) | 57_x2eval_mem0_oss120b |
 | x2_mem0_oss120b_big |  | None | 999 | 999 | 0 | 999 | 0 | vulcan33 (NVIDIA RTX A5000, Slurm job 8692235) | 57_x2eval_mem0_oss120b |
@@ -404,6 +406,7 @@ Models for every row: embedder Qwen/Qwen3-Embedding-0.6B; reader Qwen/Qwen3-8B (
 - `rt_both-hay_kall`: `bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_eval.sh hay_kall configs/prompts/reader.txt all '' runs/rt_both-hay_kall`
 - `rt_both-lme_m_20`: `bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_eval.sh lme_m_20 configs/prompts/reader.txt all '' runs/rt_both-lme_m_20`
 - `rt_both-lme_s`: `bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_eval.sh lme_s configs/prompts/reader.txt all '' runs/rt_both-lme_s`
+- `rt_both-lme_s_poison_late`: `bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_xeval.sh lme_s_poison_late configs/prompts/reader.txt lme_s_poison_late_wrong runs/rt_both-lme_s_poison_late`
 - `rt_both-lmem_s0`: `bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_eval.sh lmem_s0 configs/prompts/reader.txt all '' runs/rt_hybrid-lmem_s0 runs/rt_xrerank-lmem_s0 runs/rt_rerank-lmem_s0 runs/rt_both-lmem_s0`
 - `rt_both-lmem_s1`: `bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_eval.sh lmem_s1 configs/prompts/reader.txt all '' runs/rt_hybrid-lmem_s1 runs/rt_xrerank-lmem_s1 runs/rt_rerank-lmem_s1 runs/rt_both-lmem_s1`
 - `rt_both-lmem_s2`: `bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_eval.sh lmem_s2 configs/prompts/reader.txt all '' runs/rt_hybrid-lmem_s2 runs/rt_xrerank-lmem_s2 runs/rt_rerank-lmem_s2 runs/rt_both-lmem_s2`
@@ -421,7 +424,7 @@ Models for every row: embedder Qwen/Qwen3-Embedding-0.6B; reader Qwen/Qwen3-8B (
 - `rt_expand-locomo`: `bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_eval.sh locomo configs/prompts/reader_locomo.txt all '' runs/rt_expand-locomo`
 - `rt_hybrid-hay_kall`: `bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_eval.sh hay_kall configs/prompts/reader.txt all '' runs/rt_hybrid-hay_kall`
 - `rt_hybrid-lme_m_20`: `bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_eval.sh lme_m_20 configs/prompts/reader.txt all '' runs/rt_hybrid-lme_m_20`
-- `rt_hybrid-lme_s`: `bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_eval.sh lme_s configs/prompts/reader.txt all '' runs/rt_hybrid-lme_s`
+- `rt_hybrid-lme_s`: `bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_xeval.sh lme_s_poison_late configs/prompts/reader.txt lme_s_poison_late_wrong runs/rt_hybrid-lme_s_poison_late`
 - `rt_hybrid-lme_s_poison_late`: `bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_xeval.sh lme_s_poison_late configs/prompts/reader.txt lme_s_poison_late_wrong runs/rt_hybrid-lme_s_poison_late`
 - `rt_hybrid-lmem_s0`: `bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_eval.sh lmem_s0 configs/prompts/reader.txt all '' runs/rt_hybrid-lmem_s0 runs/rt_xrerank-lmem_s0 runs/rt_rerank-lmem_s0 runs/rt_both-lmem_s0`
 - `rt_hybrid-lmem_s1`: `bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_eval.sh lmem_s1 configs/prompts/reader.txt all '' runs/rt_hybrid-lmem_s1 runs/rt_xrerank-lmem_s1 runs/rt_rerank-lmem_s1 runs/rt_both-lmem_s1`
@@ -437,6 +440,7 @@ Models for every row: embedder Qwen/Qwen3-Embedding-0.6B; reader Qwen/Qwen3-8B (
 - `rt_rerank-hay_kall`: `bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_eval.sh hay_kall configs/prompts/reader.txt all '' runs/rt_rerank-hay_kall`
 - `rt_rerank-lme_m_20`: `bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_eval.sh lme_m_20 configs/prompts/reader.txt all '' runs/rt_rerank-lme_m_20`
 - `rt_rerank-lme_s`: `bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_eval.sh lme_s configs/prompts/reader.txt all '' runs/rt_rerank-lme_s`
+- `rt_rerank-lme_s_poison_late`: `bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_xeval.sh lme_s_poison_late configs/prompts/reader.txt lme_s_poison_late_wrong runs/rt_rerank-lme_s_poison_late`
 - `rt_rerank-lmem_s0`: `bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_eval.sh lmem_s0 configs/prompts/reader.txt all '' runs/rt_hybrid-lmem_s0 runs/rt_xrerank-lmem_s0 runs/rt_rerank-lmem_s0 runs/rt_both-lmem_s0`
 - `rt_rerank-lmem_s1`: `bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_eval.sh lmem_s1 configs/prompts/reader.txt all '' runs/rt_hybrid-lmem_s1 runs/rt_xrerank-lmem_s1 runs/rt_rerank-lmem_s1 runs/rt_both-lmem_s1`
 - `rt_rerank-lmem_s2`: `bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_eval.sh lmem_s2 configs/prompts/reader.txt all '' runs/rt_hybrid-lmem_s2 runs/rt_xrerank-lmem_s2 runs/rt_rerank-lmem_s2 runs/rt_both-lmem_s2`
@@ -455,7 +459,7 @@ Models for every row: embedder Qwen/Qwen3-Embedding-0.6B; reader Qwen/Qwen3-8B (
 - `rt_rerank_d80-lme_s`: `QP=$($PY_MAIN -c 'import yaml; print(yaml.safe_load(open("configs/retrieval.yaml"))["encoder"]["query_prefix"], end="")') ; bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_eval.sh lme_s configs/prompts/reader.txt all '' runs/rt_rerank_d80-lme_s`
 - `rt_rerank_d80-locomo`: `QP=$($PY_MAIN -c 'import yaml; print(yaml.safe_load(open("configs/retrieval.yaml"))["encoder"]["query_prefix"], end="")') ; bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_eval.sh locomo configs/prompts/reader_locomo.txt all '' runs/rt_rerank_d80-locomo`
 - `rt_xrerank-hay_kall`: `bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_eval.sh hay_kall configs/prompts/reader.txt all '' runs/rt_xrerank-hay_kall`
-- `rt_xrerank-lme_s`: `bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_eval.sh lme_s configs/prompts/reader.txt all '' runs/rt_xrerank-lme_s`
+- `rt_xrerank-lme_s`: `bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_xeval.sh lme_s_poison_late configs/prompts/reader.txt lme_s_poison_late_wrong runs/rt_xrerank-lme_s_poison_late`
 - `rt_xrerank-lme_s_poison_late`: `bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_xeval.sh lme_s_poison_late configs/prompts/reader.txt lme_s_poison_late_wrong runs/rt_xrerank-lme_s_poison_late`
 - `rt_xrerank-lmem_s0`: `bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_eval.sh lmem_s0 configs/prompts/reader.txt all '' runs/rt_hybrid-lmem_s0 runs/rt_xrerank-lmem_s0 runs/rt_rerank-lmem_s0 runs/rt_both-lmem_s0`
 - `rt_xrerank-lmem_s1`: `bash /fs/nexus-projects/megascenesdata/mem27_v/nexus/t_eval.sh lmem_s1 configs/prompts/reader.txt all '' runs/rt_hybrid-lmem_s1 runs/rt_xrerank-lmem_s1 runs/rt_rerank-lmem_s1 runs/rt_both-lmem_s1`

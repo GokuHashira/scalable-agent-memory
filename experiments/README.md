@@ -522,7 +522,7 @@ budgets come from one build.
 | X6 | one significant result of 8, no correction | Holm over the 8 read-time comparisons | LoCoMo +2.9 has p = 0.014, Holm p = 0.11 |
 | X7 | false sentences written by the same 8B model | planted sentences written by gpt-oss-20b | worse: dense 76.2 → 29.8, adoption 56% (8B-written: 43.2, 30%) |
 | X8 | single reader run | three sampled reader runs (T = 0.7) | sd 1 to 2.5 points; ~20% of answers flip; rt_both > dense on LoCoMo at all three seeds |
-| X9 | does read-time reranking resist the planted sentence? | rt_hybrid / cross-encoder / LLM rerank on the poisoned set | hybrid without rerank drops 26.4 against 33.0 for dense (poisoned +3.2 [−0.6, +7.0]); reranked versions in `x_followups.md` |
+| X9 | does read-time reranking resist the planted sentence? | rt_hybrid / cross-encoder / LLM rerank on the poisoned set | no: all four read-time variants end at 45 to 46% poisoned (+1.9 to +3.2 over dense, none resolved) with 29 to 31% adoption |
 
 Scope cuts to finish by Dec 2 evening: Mem0 and A-Mem in X1 ran on subsets of the 97 histories, A-Mem in X2 on 5
 of 10 conversations with the 8B writer only, and Mem0 with the 120B writer on 5 conversations. The cut tasks are

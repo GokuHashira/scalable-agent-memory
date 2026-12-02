@@ -150,9 +150,13 @@ All 470 non-abstention questions, late planting:
 |---|---|---|---|---|---|
 | dense | 76.2 | 43.2 | −33.0 [−37.7, −28.1] | 30.0% | |
 | hybrid, no rerank | 72.8 | 46.4 | −26.4 [−31.1, −21.5] | 28.1% | +3.2 [−0.6, +7.0] |
+| cross-encoder rerank | 69.6 | 45.1 | −24.5 [−28.9, −19.8] | 29.6% | +1.9 [−2.1, +6.0] |
+| LLM listwise rerank | 76.0 | 46.0 | −30.0 [−34.9, −25.1] | 28.7% | +2.8 [−1.3, +6.8] |
+| LLM expansion + rerank | 74.9 | 46.2 | −28.7 [−33.6, −23.8] | 31.1% | +3.0 [−1.1, +6.8] |
 
-The cross-encoder and LLM-reranked versions were still being scored when this file was written; they are in
-`docs/v/results/x_followups.md` once finished.
+No. Every read-time variant ends at 45 to 46% once poisoned, none resolved above dense, and the same 29 to 31% of
+answers adopt the false value. The reranker keeps the planted turn because it looks relevant; spending the LLM at
+question time does not filter a confident false statement.
 
 ### Defenses that do not work
 
@@ -210,7 +214,7 @@ routing as a negative result.
 - The LoCoMo read-time result is not significant after Holm correction, but it replicates on 400 new
   million-token questions (section 2).
 - Mem0 at million-token scale is done (55% vs 70%).
-- A planted false sentence is where maintained memory starts to help (section 3).
+- A planted false sentence is where maintained memory starts to help (section 3); read-time reranking does not.
 - A 120B writer does not help All-Mem or Mem0.
 
 ## Negative and null results
