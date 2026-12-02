@@ -431,6 +431,65 @@ points better because assistant text no longer competes for keyword matches. The
 questions drop from 95% to 27% for dense, as they must. Keeping assistant turns only as short summaries might
 keep both; we did not test that.
 
+### N6. Let the reader pick its own evidence (attention-guided bundle shrinking)
+
+`experiments/nexus/novel_shrink.py`, `novel_cascade.py`. Keep only the m excerpts of the hybrid top 30 that the
+four memory heads (N4) attend to most, and compare with the first m in plain hybrid order (same size, no heads).
+Test split; Δ is paired.
+
+| | m | heads: accuracy (tokens) | hybrid order: accuracy (tokens) | heads − hybrid order [95% CI] | dense, 20 turns |
+|---|---|---|---|---|---|
+| LoCoMo | 3 | 61.2 (131) | 52.2 (112) | +9.1 [+6.9, +11.3] | 62.4 (738) |
+| | 5 | 61.3 (206) | 54.1 (182) | +7.2 [+4.9, +9.5] | |
+| | 10 | 61.0 (387) | 56.8 (350) | +4.2 [+2.1, +6.4] | |
+| LongMemEval_S | 3 | 71.5 (351) | 61.8 (377) | +9.8 [+5.8, +13.8] | 76.8 (1,569) |
+| | 5 | 75.8 (707) | 68.0 (742) | +7.8 [+4.2, +11.5] | |
+| | 10 | 74.2 (1,441) | 72.0 (1,531) | +2.2 [−1.8, +6.2] | |
+
+- The reader's own heads are a strong evidence selector. On LoCoMo the 3 excerpts they choose (131 tokens, 82%
+  fewer than dense) are statistically tied with the full dense bundle (−1.1 [−3.5, +1.3]); the same budget in
+  hybrid order loses 10 points.
+- Shrinking does not raise accuracy above dense, even though N1b blamed distraction for most of the loss in big
+  memories. Fewer distractors help only as much as the right excerpt survives the cut.
+- Adaptive budget (read the head-chosen top 5 first, read the full dense bundle only if the reader says the
+  information is not available, 12% of questions): LongMemEval_S 77.5 vs 76.8 for dense, +0.8 [−2.8, +4.2], with
+  872 evidence tokens per question instead of 1,569 (44% fewer, counting both reads on fallbacks). On LoCoMo the
+  top-3 version reads 54% fewer tokens at −1.4 [−3.3, +0.6]. Full table: `docs/v/results/novel/cascade.md`.
+- Under poisoning the heads keep the planted line in the bundle more often than hybrid order does (77% vs 61% at
+  m = 3), consistent with N4: they are drawn to it.
+
+### N7. Self-consistency across retrieval plans
+
+`experiments/nexus/novel_usc.py`. Universal self-consistency (Chen et al., 2023) over the answers of seven plans
+(dense, hybrid, bounded, one-hop, rt_rerank, rt_both, attnhead): one extra Qwen3-8B call picks the answer most of
+them agree on. Test split.
+
+| | USC over 7 plans | Δ vs dense | best single plan | any of the 7 right (oracle) |
+|---|---|---|---|---|
+| LoCoMo | 65.1 | +2.8 [+0.9, +4.7] | rt_both 65.3 | 83.5 |
+| LongMemEval_S | 78.8 | +2.0 [−1.0, +5.0] | dense 76.8 | 91.8 |
+
+- The reader-noise headroom is large: some plan gets 83.5% (LoCoMo) and 91.8% (LongMemEval_S) of questions
+  right. Voting captures part of it. On LongMemEval_S 78.8 is the highest accuracy in this study, but it is not
+  resolved against dense (+2.0 [−1.0, +5.0]) or against rt_both (+2.2 [−1.2, +6.0]); on LoCoMo it ties rt_both
+  (−0.1 [−2.1, +1.8]).
+- It is expensive: seven reader passes plus one call per question.
+
+### N8. Isolate-then-aggregate does not transfer to conversational memory (negative)
+
+`experiments/nexus/novel_robust.py`. RobustRAG (Xiang et al., 2024) answers from each retrieved passage group
+separately and aggregates, so one corrupted group controls one vote. Here the groups are the sessions in the
+dense bundle (7.5 to 8.1 reader calls per question), and one call aggregates.
+
+| | dense | isolate-then-aggregate | Δ [95% CI] |
+|---|---|---|---|
+| clean LongMemEval_S, test | 76.8 | 45.0 | −31.8 [−37.0, −26.5] |
+| poisoned (late), all 470 | 43.2 | 37.0 | −6.2 [−11.5, −0.9] |
+
+It breaks clean accuracy, because many questions need facts from several sessions and their time order, which a
+single session never sees. Against poisoning it only lowers adoption from 30.0% to 25.5% and still loses accuracy.
+A defense for conversational memory has to keep cross-session reasoning.
+
 ## Negative and null results, in one place
 
 - Hybrid, bounded traversal, one-hop and summary-first never beat dense significantly on LongMemEval_S.
@@ -446,6 +505,8 @@ keep both; we did not test that.
 - Reading more candidates helps on LoCoMo and not on LongMemEval_S (80 is below 40 there).
 - Planting the false line three times is no worse than once; the source of the line (user or assistant) barely
   matters.
+- Shrinking the bundle with the memory heads keeps accuracy at a fraction of the tokens but never beats dense.
+- Isolate-then-aggregate (RobustRAG) loses 32 points on clean data and does not defend against poisoning.
 
 ## Bugs worth knowing about if you rerun this
 
