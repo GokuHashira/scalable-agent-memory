@@ -67,6 +67,15 @@ stop_vllm() {
   rm -f "$PIDFILE"
   kill_port_servers   # waits until the processes are gone, so the GPU memory is free for the next server
 }
+# gpt-oss-20b judge on one GPU where it fits (it returns empty text under tensor parallel on A4000 pairs)
+judge_up() {  # judge_up <port>; echoes base URL
+  local g=${CUDA_VISIBLE_DEVICES:-0} per
+  per=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits -i ${g%%,*} | sed -n 1p)
+  if [[ "$g" != *,* ]]; then start_vllm openai/gpt-oss-20b "$1" 0.88 12288
+  elif (( per >= 20000 )); then CUDA_VISIBLE_DEVICES=${g%%,*} start_vllm openai/gpt-oss-20b "$1" 0.88 12288
+  else start_vllm openai/gpt-oss-20b "$1" 0.85 8192 --enforce-eager --disable-custom-all-reduce; fi
+}
+
 trap stop_vllm EXIT
 
 gpu_mem_mib() { nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits -i 0 | sed -n 1p; }

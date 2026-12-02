@@ -5,6 +5,9 @@ and a few experiments that are not in the plan. Every number here was produced o
 setup below. Only finished runs are reported. Things still running are listed at the end and are not quoted
 anywhere.
 
+Point-by-point answers to the midterm review (routing, frozen setup, does LLM-maintained memory pay for itself)
+are in [`docs/v/RESPONSE_TO_REVIEW.md`](../docs/v/RESPONSE_TO_REVIEW.md).
+
 Branch: `vgdev` = `gkdev` (8140014) + my commits. G's code is included because the dataset pipeline and the
 memory-system adapters are his.
 
