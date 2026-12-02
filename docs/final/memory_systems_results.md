@@ -1,7 +1,6 @@
 # LLM-maintained memory systems on the frozen setup
 
-Status: Dec 1, 2026. A-Mem with the 20B writer, the 32B-writer runs and A-Mem on the LongMemEval_S subset are
-still to be added.
+Status: Dec 1, 2026. All planned memory-system runs of workstream G are in this document.
 
 Setup: embedder `Qwen/Qwen3-Embedding-0.6B`, reader `Qwen/Qwen3-8B` (non-thinking, greedy), judge
 `openai/gpt-oss-20b`, 2,048 retrieved tokens and at most 20 results. Every system ingests whole histories turn
@@ -29,6 +28,8 @@ are paired bootstrap, 10,000 resamples, 95% intervals. Cost is per ingested turn
 | A-Mem, direct hits only (same memory as the repeat run) | Qwen3-8B | 56.5 | −6.2 [−8.6, −3.8] | 65.9 | 1,964 | 2.0 | 1,878 | 4.93 | 4.17 |
 | A-Mem, authors' retrieval | gpt-oss-20b | 52.7 | −10.0 [−12.5, −7.6] | 54.6 | 1,980 | 2.0 | 2,066 | 4.99 | 4.65 |
 | A-Mem, direct hits only | gpt-oss-20b | 53.6 | −9.1 [−11.6, −6.7] | 58.3 | 1,979 | 2.0 | 2,066 | 4.99 | 4.65 |
+| A-Mem, authors' retrieval | Qwen3-32B | 47.1 | −15.6 [−18.3, −13.0] | 46.8 | 1,958 | 2.0 | 2,676 | 4.74 | 22.4 |
+| A-Mem, direct hits only | Qwen3-32B | 52.3 | −10.4 [−12.9, −7.9] | 54.6 | 1,966 | 2.0 | 2,676 | 4.74 | 22.4 |
 
 Seconds per turn are wall time inside the adapter with ten histories ingested in parallel on one H100 that also
 serves the writer; they are comparable across rows of this table, not across hardware.
@@ -59,6 +60,10 @@ Observations
   to 58.3 and accuracy from 56.5 to 53.6 (−2.9 [−5.2, −0.6]). That writer rewrites neighbouring notes about
   twenty times as often (1.13 neighbour updates per turn against 0.06) and writes longer attributes, so fewer
   notes fit the budget (16.2 against 18.7) and each note's embedded text drifts further from the turn it stores.
+- With Qwen3-32B A-Mem falls further: direct-hit accuracy 52.3 (−4.2 [−6.7, −1.7] against its 8B run), turn
+  recall 54.6, 3.51 neighbour updates per turn and 12.5 notes per bundle. 724 of 11,764 writer replies (6.2%)
+  were unusable for A-Mem's parser. The larger the writer, the more A-Mem rewrites its notes and the worse its
+  retrieval gets: 0.06, 1.13 and 3.51 neighbour updates per turn give direct-hit recall 65.9, 58.3 and 54.6.
 - Run-to-run variation: the two A-Mem runs with identical settings (writer temperature 0) differ by 1.3 points
   of accuracy [−0.6, +3.1], because batched serving is not bit-reproducible. Differences of about a point
   between memory-system rows are within that noise.
@@ -83,6 +88,8 @@ on all 400 test questions; the subset is easier than the full test set (dense 84
 | All-Mem, 20-turn budget | Qwen3-8B | 82.0 | −2.0 [−8.0, +4.0] | 97.4 | 1,584 | 116 | 0.14 |
 | All-Mem, paper setting (10 turns) | Qwen3-8B | 78.0 | −6.0 [−14.0, +2.0] | 94.8 | 1,082 | 116 | 0.14 |
 | Mem0 | Qwen3-8B | 71.0 | −13.0 [−23.0, −3.0] | 91.1 | 702 | 9,536 | 5.28 |
+| A-Mem, direct hits only | Qwen3-8B | 72.0 | −12.0 [−20.0, −4.0] | 87.7 | 1,841 | 3,093 | 7.19 |
+| A-Mem, authors' retrieval | Qwen3-8B | 71.0 | −13.0 [−21.0, −5.0] | 84.4 | 1,825 | 3,093 | 7.19 |
 
 Mem0 ingestion here: 49,111 LLM calls, 459 million prompt and 8.9 million completion tokens, 107,909 memories,
 372 failed adds and 392 unparseable responses (0.8% each), 4 h 16 min on one H100 including reading and judging.

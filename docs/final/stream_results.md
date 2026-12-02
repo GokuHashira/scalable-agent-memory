@@ -1,6 +1,6 @@
 # Update-stream experiments: refresh policies (H4), index health (H5), scaling
 
-104 runs over 7 dataset(s); encoder: Qwen/Qwen3-Embedding-0.6B. Freshness is in percent over the stream questions whose fact has a superseded version; work is milliseconds per update on the machine that ran the job.
+111 runs over 8 dataset(s); encoder: Qwen/Qwen3-Embedding-0.6B. Freshness is in percent over the stream questions whose fact has a superseded version; work is milliseconds per update on the machine that ran the job.
 
 *synth_10k*: 227 scored stream questions; for 115 the latest version is already in the base corpus (fresh under every policy at build time). Latest version arrived shortly before the question: 1 within the last 10, 8 within the last 100, 67 within the last 1000 updates. Only those questions can be changed by a refresh that is deferred for that many updates.
 
@@ -15,6 +15,8 @@
 *synth_100k_s1*: 214 scored stream questions; for 105 the latest version is already in the base corpus (fresh under every policy at build time). Latest version arrived shortly before the question: 0 within the last 10, 2 within the last 100, 11 within the last 1000 updates. Only those questions can be changed by a refresh that is deferred for that many updates.
 
 *synth_100k_s2*: 227 scored stream questions; for 122 the latest version is already in the base corpus (fresh under every policy at build time). Latest version arrived shortly before the question: 0 within the last 10, 1 within the last 100, 10 within the last 1000 updates. Only those questions can be changed by a refresh that is deferred for that many updates.
+
+*synth_1m*: 222 scored stream questions; for 121 the latest version is already in the base corpus (fresh under every policy at build time). Latest version arrived shortly before the question: 0 within the last 10, 0 within the last 100, 1 within the last 1000 updates. Only those questions can be changed by a refresh that is deferred for that many updates.
 
 ## 1. Freshness and maintenance work per plan and policy
 
@@ -120,6 +122,13 @@
 | synth_10k_s2 | bounded R2(b=100) flat flag | 220 | 23.2 | 17.1 | 30.1 | 23.6 | 17.9 | 30.1 | 84.5 | 17.904 | 17.914 | 1.045 | 1.056 | 0.0 | 0.0 | 1.00 | 0.993 | 1.000 | 18.0 / 19.9 | 18.0 / 19.9 |
 | synth_10k_s2 | bounded R2(b=1000) flat flag | 220 | 23.2 | 17.1 | 30.1 | 24.1 | 17.9 | 31.1 | 84.5 | 17.794 | 17.979 | 0.935 | 1.120 | 0.0 | 0.0 | 1.00 | 0.863 | 1.000 | 19.2 / 20.1 | 19.2 / 20.1 |
 | synth_10k_s2 | bounded adaptive flat flag | 220 | 23.2 | 17.1 | 30.1 | 23.6 | 17.9 | 30.1 | 84.5 | 17.893 | 17.959 | 1.033 | 1.099 | 0.0 | 0.0 | 1.00 | 0.952 | 1.000 | 19.9 / 81.8 | 19.5 / 20.4 |
+| synth_1m | dense R0 flat flag | 222 | 30.2 | 26.4 | 33.9 | 32.4 | 29.1 | 35.7 | 87.8 | 16.476 | 16.476 | 0.013 | 0.013 | 0.0 | 0.0 | 1.00 | 0.000 | 0.000 | 151.2 / 193.3 | 151.2 / 193.3 |
+| synth_1m | dense R0 hnsw flag | 222 | 28.8 | 25.5 | 32.1 | 30.6 | 28.2 | 33.0 | 88.3 | 17.595 | 17.595 | 1.142 | 1.142 | 0.0 | 0.0 | 1.00 | 0.000 | 0.000 | 20.5 / 22.3 | 20.5 / 22.3 |
+| synth_1m | dense R2(b=100) hnsw flag | 222 | 28.8 | 25.5 | 32.1 | 30.6 | 28.2 | 33.0 | 88.3 | 17.494 | 17.494 | 1.051 | 1.052 | 0.0 | 0.0 | 1.00 | 0.000 | 0.000 | 19.5 / 20.7 | 19.5 / 20.7 |
+| synth_1m | dense R0 hnsw(rebuild=91128) flag | 222 | 29.3 | 26.4 | 32.1 | 31.1 | 29.1 | 33.0 | 88.3 | 18.777 | 18.777 | 2.322 | 2.322 | 0.0 | 0.0 | 1.00 | 0.000 | 0.000 | 20.1 / 21.3 | 20.1 / 21.3 |
+| synth_1m | hybrid R0 flat flag | 222 | 18.5 | 17.3 | 19.6 | 18.5 | 17.3 | 19.6 | 90.5 | 16.452 | 16.452 | 0.009 | 0.009 | 0.0 | 0.0 | 1.00 | 0.000 | 0.000 | 157.6 / 196.8 | 157.6 / 196.8 |
+| synth_1m | summary_first R1 flat flag | 222 | 1.4 | 0.9 | 1.8 | 1.4 | 0.9 | 1.8 | 4.1 | 16.588 | 16.588 | 0.147 | 0.147 | 14.7 | 15.5 | 1.00 | 0.000 | 0.000 | 54.9 / 803.9 | 53.7 / 65.0 |
+| synth_1m | bounded R0 hnsw flag | 222 | 18.5 | 17.3 | 19.6 | 18.5 | 17.3 | 19.6 | 89.6 | 18.473 | 18.473 | 2.016 | 2.016 | 0.0 | 0.0 | 1.00 | 1.000 | 1.000 | 30.5 / 63.9 | 30.5 / 63.9 |
 | synth_50k | dense R0 hnsw flag | 215 | 26.0 | 17.3 | 33.3 | 27.4 | 17.3 | 35.9 | 90.2 | 16.986 | 16.986 | 0.635 | 0.635 | 0.0 | 0.0 | 1.00 | 0.000 | 0.000 | 18.4 / 19.0 | 18.4 / 19.0 |
 | synth_50k | hybrid R0 flat flag | 215 | 18.1 | 13.3 | 22.2 | 20.0 | 14.3 | 24.8 | 88.4 | 16.373 | 16.373 | 0.013 | 0.013 | 0.0 | 0.0 | 1.00 | 0.000 | 0.000 | 23.9 / 27.2 | 23.9 / 27.2 |
 | synth_50k | summary_first R0 flat flag | 215 | 5.1 | 5.1 | 5.1 | 5.1 | 5.1 | 5.1 | 4.2 | 32.602 | 32.602 | 16.250 | 16.250 | 962.4 | 962.4 | 2.00 | 1.000 | 1.000 | 20.4 / 23.6 | 20.4 / 23.6 |
@@ -183,6 +192,7 @@ n = scored questions (explicit + implicit last change). "+outstanding" adds the 
 | synth_10k_s2 | bounded R2(b=100) flat flag | +0.0 | +0.0 | 14 / 400 | 0 / 9 | 0 / 0 | 0 / 0 | 0.2 / 0.1 | 2.2 / 1.2 | 0.7 / 0.0 | fail / fail / fail † | fail / fail / fail † | fail / fail / fail |
 | synth_10k_s2 | bounded R2(b=1000) flat flag | +0.0 | +0.5 | 128 / 400 | 0 / 109 | 0 / 0 | 1 / 0 | 0.8 / -0.3 | 12.5 / -4.8 | 13.7 / 0.0 | fail / fail / fail † | fail / fail / fail † | fail / fail / fail |
 | synth_10k_s2 | bounded adaptive flat flag | +0.0 | +0.0 | 29 / 400 | 0 / 21 | 0 / 0 | 0 / 0 | 0.2 / -0.1 | 3.3 / -2.9 | 4.8 / 0.0 | fail / fail / fail † | fail / fail / fail † | fail / fail / fail |
+| synth_1m | dense R2(b=100) hnsw flag | +0.0 | +0.0 | 0 / 400 | 0 / 0 | 0 / 0 | 0 / 0 | 0.6 / 0.6 | 7.9 / 7.9 | — / — | fail / fail / n/a † | fail / fail / n/a † | fail / fail / n/a † |
 
 Each verdict cell reads *all ms / deferrable ms / refresh ops*: the criterion applied with the work reduction measured on every maintenance millisecond, on the deferrable milliseconds only, and on the count of refresh operations. Work reductions are given as *done during the stream / with outstanding work added*. "rankings changed" counts questions whose ranked list differs from the R0 run of the same plan.
 
@@ -345,6 +355,29 @@ Pooled work reductions are for the work done during the stream (outstanding work
 | dense R2(b=100) hnsw flag | 0.9070 | 0.8580 | 0.8580 | -4.90 | 0 | — | — | 0 | 0.030 |
 | dense R0 hnsw(rebuild=926) flag | 0.9070 | 0.8707 | 0.8516 | -3.63 | 5 | — | — | — | 0.028 |
 
+*synth_1m*
+
+| updates fed | dense R0 hnsw flag | dense R2(b=100) hnsw flag | dense R0 hnsw(rebuild=91128) flag | bounded R0 hnsw flag |
+|---|---|---|---|---|
+| 0 | 0.7369 | 0.7369 | 0.7369 | 0.7369 |
+| 45,564 | 0.7352 | 0.7132 | 0.7352 | 0.7352 |
+| 91,128 | 0.7327 | 0.7108 | 0.7486 | 0.7327 |
+| 136,692 | 0.7095 | 0.7267 | 0.7326 | 0.7095 |
+| 182,256 | 0.7001 | 0.7065 | 0.7115 | 0.7001 |
+| 227,820 | 0.6953 | 0.6899 | 0.7257 | 0.6953 |
+| 273,384 | 0.6899 | 0.7030 | 0.7202 | 0.6899 |
+| 318,948 | 0.6957 | 0.7108 | 0.7143 | 0.6957 |
+| 364,512 | 0.7146 | 0.6976 | 0.7353 | 0.7146 |
+| 410,076 | 0.7069 | 0.6878 | 0.7263 | 0.7069 |
+| 455,640 | 0.7074 | 0.7059 | 0.7376 | 0.7074 |
+
+| run | first | last | min | change first→last (pts) | rebuilds | gap to fresh build: mean (pts) | worst (pts) | checkpoints | search ms/query (last) |
+|---|---|---|---|---|---|---|---|---|---|
+| dense R0 hnsw flag | 0.7369 | 0.7074 | 0.6899 | -2.95 | 0 | -2.17 | -3.03 | 5 | 0.108 |
+| dense R2(b=100) hnsw flag | 0.7369 | 0.7059 | 0.6878 | -3.10 | 0 | — | — | 0 | 0.106 |
+| dense R0 hnsw(rebuild=91128) flag | 0.7369 | 0.7376 | 0.7115 | +0.07 | 5 | — | — | — | 0.107 |
+| bounded R0 hnsw flag | 0.7369 | 0.7074 | 0.6899 | -2.95 | 0 | -2.17 | -3.03 | 5 | 0.109 |
+
 *synth_50k*
 
 | updates fed | dense R0 hnsw flag |
@@ -377,6 +410,7 @@ Probes are perturbed corpus rows (1,000 per checkpoint, drawn from the notes liv
 | synth_100k | dense R0 flat flag | 100,000 | 0.7 | (cached) | cache | 17.08 | 17.101 | 17.10 / 17.11 | 31.2 / 34.8 | 3452 | 391 | 0.6 | 17 |
 | synth_100k_s1 | dense R0 flat flag | 100,000 | 0.7 | (cached) | cache | 16.97 | 16.989 | 16.99 / 16.99 | 31.5 / 35.6 | 3020 | 391 | 0.5 | 18 |
 | synth_100k_s2 | dense R0 flat flag | 100,000 | 0.7 | (cached) | cache | 16.15 | 16.165 | 16.16 / 16.17 | 29.2 / 33.5 | 3371 | 391 | 0.5 | 16 |
+| synth_1m | dense R0 flat flag | 1,000,000 | 173.2 | 163.9 | live | 16.43 | 16.476 | 16.38 / 16.64 | 151.2 / 193.3 | 9212 | 3906 | 6.3 | 7837 |
 | synth_10k | dense R0 hnsw flag | 10,000 | 0.5 | (cached) | cache | 16.82 | 17.232 | 17.28 / 17.39 | 17.0 / 17.6 | 2375 | 39 | 0.6 | 13 |
 | synth_10k_s1 | dense R0 hnsw flag | 10,000 | 0.6 | (cached) | cache | 16.44 | 16.889 | 16.94 / 17.07 | 16.8 / 17.4 | 2405 | 39 | 0.6 | 13 |
 | synth_10k_s2 | dense R0 hnsw flag | 10,000 | 0.3 | (cached) | cache | 16.85 | 17.308 | 17.34 / 17.53 | 17.8 / 18.7 | 2170 | 39 | 0.5 | 13 |
@@ -384,12 +418,14 @@ Probes are perturbed corpus rows (1,000 per checkpoint, drawn from the notes liv
 | synth_100k | dense R0 hnsw flag | 100,000 | 4.7 | (cached) | cache | 17.08 | 17.872 | 17.94 / 18.33 | 19.0 / 19.4 | 3865 | 391 | 9.2 | 77 |
 | synth_100k_s1 | dense R0 hnsw flag | 100,000 | 5.6 | (cached) | cache | 16.97 | 17.818 | 17.88 / 18.28 | 18.8 / 19.8 | 3440 | 391 | 9.3 | 81 |
 | synth_100k_s2 | dense R0 hnsw flag | 100,000 | 4.8 | (cached) | cache | 16.15 | 16.958 | 17.02 / 17.39 | 18.4 / 18.8 | 3785 | 391 | 8.9 | 77 |
+| synth_1m | dense R0 hnsw flag | 1,000,000 | 79.1 | (cached) | cache | 16.43 | 17.595 | 17.70 / 18.39 | 20.5 / 22.3 | 15774 | 3906 | 142.0 | 942 |
 | synth_10k | dense R0 hnsw(rebuild=906) flag | 10,000 | 0.3 | (cached) | cache | 16.82 | 17.662 | 17.28 / 17.40 | 17.0 / 17.5 | 2384 | 39 | 0.6 | 14 |
 | synth_10k_s1 | dense R0 hnsw(rebuild=908) flag | 10,000 | 0.3 | (cached) | cache | 16.44 | 17.331 | 16.94 / 17.08 | 16.8 / 17.6 | 2398 | 39 | 0.6 | 15 |
 | synth_10k_s2 | dense R0 hnsw(rebuild=926) flag | 10,000 | 0.3 | (cached) | cache | 16.85 | 17.721 | 17.33 / 17.53 | 17.7 / 18.6 | 2180 | 39 | 0.5 | 14 |
 | synth_100k_s1 | dense R0 hnsw(rebuild=9086) flag | 100,000 | 4.8 | (cached) | cache | 16.97 | 18.509 | 17.83 / 18.21 | 18.7 / 19.5 | 3447 | 391 | 9.2 | 110 |
 | synth_100k_s2 | dense R0 hnsw(rebuild=9098) flag | 100,000 | 4.7 | (cached) | cache | 16.15 | 17.661 | 17.01 / 17.39 | 18.4 / 18.8 | 3795 | 391 | 8.9 | 108 |
 | synth_100k | dense R0 hnsw(rebuild=9102) flag | 100,000 | 4.7 | (cached) | cache | 17.08 | 18.624 | 17.97 / 18.36 | 19.2 / 19.6 | 3842 | 391 | 9.2 | 110 |
+| synth_1m | dense R0 hnsw(rebuild=91128) flag | 1,000,000 | 79.1 | (cached) | cache | 16.43 | 18.777 | 17.71 / 18.43 | 20.1 / 21.3 | 15786 | 3906 | 141.4 | 1498 |
 | synth_10k | hybrid R0 flat flag | 10,000 | 13.5 | 13.4 | live | 16.82 | 16.856 | 16.19 / 16.32 | 17.7 / 19.0 | 2112 | 39 | 0.1 | 106 |
 | synth_10k_s1 | hybrid R0 flat flag | 10,000 | 9.8 | 9.8 | live | 16.44 | 16.478 | 16.15 / 16.28 | 17.7 / 19.7 | 2112 | 39 | 0.1 | 97 |
 | synth_10k_s2 | hybrid R0 flat flag | 10,000 | 10.3 | 10.2 | live | 16.85 | 16.894 | 16.51 / 16.78 | 18.9 / 22.5 | 1904 | 39 | 0.1 | 100 |
@@ -397,6 +433,7 @@ Probes are perturbed corpus rows (1,000 per checkpoint, drawn from the notes liv
 | synth_100k | hybrid R0 flat flag | 100,000 | 28.8 | 28.1 | live | 17.08 | 17.134 | 17.09 / 17.40 | 32.9 / 38.8 | 2713 | 391 | 0.6 | 837 |
 | synth_100k_s1 | hybrid R0 flat flag | 100,000 | 19.8 | 19.1 | live | 16.97 | 17.012 | 16.65 / 17.70 | 32.9 / 42.6 | 2388 | 391 | 0.6 | 822 |
 | synth_100k_s2 | hybrid R0 flat flag | 100,000 | 22.6 | 21.9 | live | 16.15 | 16.185 | 16.12 / 16.27 | 31.0 / 35.9 | 2710 | 391 | 0.6 | 785 |
+| synth_1m | hybrid R0 flat flag | 1,000,000 | 7.5 | (cached) | cache | 16.43 | 16.452 | 16.45 / 16.45 | 157.6 / 196.8 | 11620 | 3906 | 5.7 | 130 |
 | synth_10k | summary_first R0 flat flag | 10,000 | 0.3 | (cached) | cache | 16.82 | 34.105 | 33.18 / 33.36 | 17.2 / 17.6 | 2247 | 39 | 0.5 | 87 |
 | synth_10k_s1 | summary_first R0 flat flag | 10,000 | 0.9 | (cached) | cache | 16.44 | 33.973 | 32.78 / 32.96 | 17.3 / 17.7 | 2253 | 39 | 0.4 | 89 |
 | synth_10k_s2 | summary_first R0 flat flag | 10,000 | 1.1 | (cached) | cache | 16.85 | 34.180 | 33.46 / 33.75 | 18.0 / 18.5 | 2044 | 39 | 0.5 | 91 |
@@ -411,5 +448,6 @@ Probes are perturbed corpus rows (1,000 per checkpoint, drawn from the notes liv
 | synth_100k | bounded R0 flat flag | 100,000 | 51.7 | (cached) | cache | 17.08 | 30.704 | 30.53 / 34.34 | 33.6 / 37.2 | 3440 | 391 | 171.9 | 871 |
 | synth_100k_s1 | bounded R0 flat flag | 100,000 | 59.2 | (cached) | cache | 16.97 | 31.352 | 31.10 / 36.23 | 33.5 / 38.5 | 3050 | 391 | 183.8 | 918 |
 | synth_100k_s2 | bounded R0 flat flag | 100,000 | 54.5 | (cached) | cache | 16.15 | 29.506 | 29.27 / 33.92 | 32.3 / 35.9 | 3357 | 391 | 182.8 | 866 |
+| synth_1m | bounded R0 hnsw flag | 1,000,000 | 152.8 | (cached) | cache | 16.43 | 18.473 | 18.70 / 19.78 | 30.5 / 63.9 | 16444 | 3906 | 286.4 | 1586 |
 
 Build time of a run that reused cached embeddings excludes the embedding of the base corpus; the run marked `live` measured it. RSS is that of the whole process at the end of the run's stream; when several runs share one process it includes the shared encoder and the embedding cache. Retrieval latency here excludes query-time refresh.
