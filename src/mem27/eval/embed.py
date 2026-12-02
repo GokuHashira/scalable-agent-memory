@@ -17,10 +17,12 @@ def key(text: str) -> str:
 
 
 class EmbCache:
-    def __init__(self, root: str | Path, model_name: str = MODEL, device: str | None = None):
+    def __init__(self, root: str | Path, model_name: str = MODEL, device: str | None = None,
+                 max_seq_length: int = 512):
         self.root = Path(root)
         self.model_name = model_name
         self.device = device
+        self.max_seq_length = max_seq_length
         self._model = None
         self.keys: dict[str, int] = {}
         self.mat = np.zeros((0, 768), np.float16)
@@ -33,7 +35,7 @@ class EmbCache:
         if self._model is None:
             from sentence_transformers import SentenceTransformer
             self._model = SentenceTransformer(self.model_name, device=self.device)
-            self._model.max_seq_length = 512
+            self._model.max_seq_length = self.max_seq_length
             if self._model.device.type == "cuda":
                 self._model.half()
         return self._model
