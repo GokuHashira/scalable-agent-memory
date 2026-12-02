@@ -100,6 +100,8 @@ class CountingLLMClient(OpenAIGenericClient):
         # every completion so prompt + completion stays under the limit.
         self.completion_cap = max_tokens
         self.n_calls = 0
+        self.prompt_tokens = 0
+        self.completion_tokens = 0
 
     async def generate_response(self, *args, **kwargs):  # type: ignore[override]
         self.n_calls += 1
@@ -145,6 +147,13 @@ class CountingLLMClient(OpenAIGenericClient):
                 max_tokens=max_tokens,
                 **kwargs,
             )
+            try:
+                u = response.usage
+                if u:
+                    self.prompt_tokens += getattr(u, "prompt_tokens", 0) or 0
+                    self.completion_tokens += getattr(u, "completion_tokens", 0) or 0
+            except Exception:  # noqa: BLE001
+                pass
             result = response.choices[0].message.content or ""
             if not result:
                 raise EmptyResponseError("LLM returned an empty response")

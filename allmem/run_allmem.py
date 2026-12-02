@@ -71,7 +71,13 @@ def group_history_notes(hids: set[str]) -> dict[str, list[dict]]:
 
 
 def judge_correct(raw: str) -> int:
-    return 1 if re.search(r"correct", raw, re.I) and not re.search(r"wrong", raw, re.I) else 0
+    # K-A2 (audit fix): the old pattern re.search("correct") matched "INCORRECT"
+    # and scored a WRONG verdict as correct. Check negatives first, with word
+    # boundaries so "incorrect"/"not correct" never read as correct.
+    t = (raw or "").strip().lower()
+    if re.search(r"\b(incorrect|not\s+correct|wrong)\b", t):
+        return 0
+    return 1 if re.search(r"\bcorrect\b", t) else 0
 
 
 class LocalLLM:
@@ -146,11 +152,24 @@ def main():
     ap.add_argument("--base-url", default="http://localhost:8001/v1")
     ap.add_argument("--shard", type=int, default=0, help="this shard index (0-based)")
     ap.add_argument("--num-shards", type=int, default=1, help="partition questions across N shards by index")
+    ap.add_argument("--model", default=None, help="writer/reader LLM (frozen: openai/gpt-oss-20b)")
+    ap.add_argument("--data", default=None, help="dataset dir (frozen: V's data/lme_s_v)")
+    ap.add_argument("--qids-file", default=None, help="JSON list of question_ids to run (overrides split/max-q)")
     args = ap.parse_args()
 
+    global DATA
+    if args.data:
+        DATA = args.data
     cfg = AllMemConfig(batch_size=args.batch_size, theta=args.theta)
+    if args.model:
+        cfg.model = args.model
     questions = [q for q in load_jsonl(os.path.join(DATA, "questions.jsonl"))
                  if q.get("split") == args.split]
+    if args.qids_file:
+        import json as _json
+        keep = set(_json.load(open(args.qids_file)))
+        allq = {q["question_id"]: q for q in load_jsonl(os.path.join(DATA, "questions.jsonl"))}
+        questions = [allq[i] for i in keep if i in allq]
     if args.max_q:
         questions = questions[:args.max_q]
     if args.num_shards > 1:
@@ -166,17 +185,26 @@ def main():
     questions = [q for q in questions if q["question_id"] not in done]
     print(f"[run] resuming: {len(done)} done, {len(questions)} to do", flush=True)
 
-    # query embeddings (cached)
-    qids = json.load(open(os.path.join(DATA, "emb", "queries_ids.json")))
-    qmat = np.load(os.path.join(DATA, "emb", "queries.npy"))
-    qrow = {qid: qmat[i] for i, qid in enumerate(qids)}
+    # query embeddings (cached, else compute on-the-fly with the frozen embedder)
+    get_sbert(device="cuda")
+    _qp = os.path.join(DATA, "emb", "queries_ids.json")
+    if os.path.exists(_qp):
+        qids = json.load(open(_qp))
+        qmat = np.load(os.path.join(DATA, "emb", "queries.npy"))
+        qrow = {qid: qmat[i] for i, qid in enumerate(qids)}
+    else:
+        _qd = {q["question_id"]: q["question"] for q in questions}
+        _ids = list(_qd); _qm = embed_texts([_qd[i] for i in _ids])
+        qrow = {i: _qm[k] for k, i in enumerate(_ids)}
 
-    print("[run] loading histories + cached turn embeddings …", flush=True)
+    print("[run] loading histories + turn embeddings …", flush=True)
     hist_notes = group_history_notes(hids)
     note_text = {}
     turn_embs = {}
     for hid, ns in hist_notes.items():
-        emb = np.load(os.path.join(DATA, "emb", f"{hid}.npy"))
+        _ep = os.path.join(DATA, "emb", f"{hid}.npy")
+        emb = np.load(_ep) if os.path.exists(_ep) else embed_texts(
+            [(n.get("role", "") + ": " + n.get("text", "")) for n in ns])
         if emb.shape[0] != len(ns):
             print(f"[warn] {hid}: emb {emb.shape[0]} != notes {len(ns)}; re-embedding", flush=True)
             emb = embed_texts([(n.get("role", "") + ": " + n.get("text", "")) for n in ns])
@@ -210,7 +238,20 @@ def main():
             try:
                 res = fut.result()
             except Exception as e:  # noqa: BLE001
+                # K-A1 (audit fix): do NOT drop failed questions. Record a failure
+                # row (correct=0) + meta so the question stays in the denominator
+                # and a resume keeps it instead of silently losing it.
                 print(f"[err] {q['question_id']}: {e}", flush=True)
+                fail_row = {"question_id": q["question_id"], "plan": "allmem", "answer": "",
+                            "judge": {"correct": 0, "judge_model": cfg.model, "raw": f"FAILED: {type(e).__name__}: {e}"}}
+                fail_meta = {"question_id": q["question_id"], "question_type": q.get("question_type", "?"),
+                             "correct": 0, "hit_note": 0, "hit_sess": 0, "n_units_visible": 0,
+                             "n_units_total": 0, "n_ops": 0, "llm_calls": 0, "wall_s": 0,
+                             "failed": True, "error": f"{type(e).__name__}: {e}"}
+                with write_lock:
+                    af.write(json.dumps(fail_row, ensure_ascii=False) + "\n"); af.flush()
+                    metas.append(fail_meta)
+                    n_done += 1
                 continue
             with write_lock:
                 af.write(json.dumps(res["answer_row"], ensure_ascii=False) + "\n"); af.flush()

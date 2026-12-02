@@ -45,7 +45,8 @@ os.environ.setdefault("EMBEDDING_DIM", "768")
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 
 ROOT = Path("/fs/gamma-projects/audio/kajayaku/agents")
-DATA = ROOT / "data" / "lme_s_k"
+import os as _os
+DATA = ROOT / "data" / _os.environ.get("GRAPHITI_DS", "lme_s_k")
 ANS_OUT = ROOT / "runs" / "analysis" / "graphiti_answers_100.jsonl"
 DETAIL_OUT = ROOT / "runs" / "analysis" / "graphiti_100_detail.jsonl"
 AGG_OUT = ROOT / "runs" / "analysis" / "graphiti_100.json"
@@ -163,7 +164,15 @@ async def _run_question_pooled(q: dict, turns: list, args) -> dict:
     hid = q["history_id"]
     gold_sessions = set(q["gold_session_ids"])
     gold_answer = q["answer"]
-    eps = select_episodes_full_gold(turns, gold_sessions, args.max_episodes)
+    # K-G1 (audit fix): ingest the WHOLE history in chronological order, with NO
+    # gold-label selection. A --max-episodes cap > 0 keeps only the earliest N
+    # turns for feasibility on very long histories (still no gold peeking); 0 = all.
+    def _order_key(r):
+        return (r.get("metadata", {}).get("session_idx", 0), r["turn_idx"])
+    eps = sorted(turns, key=_order_key)
+    if args.max_episodes and args.max_episodes > 0:
+        eps = eps[: args.max_episodes]
+    # gold_in_selection is now only a diagnostic (did the whole-history slice retain the gold turn)
     gold_in_selection = any(r["note_id"] in set(q["gold_note_ids"]) for r in eps)
 
     llm = make_llm_client(args.base_url, args.api_key, args.model, args.max_tokens)
@@ -208,6 +217,8 @@ async def _run_question_pooled(q: dict, turns: list, args) -> dict:
         rec["ingest_seconds"] = round(_time.time() - t0, 2)
         rec["n_episodes_ingested"] = n_ok
         rec["n_llm_calls_ingest"] = llm.n_calls
+        rec["ingest_prompt_tokens"] = getattr(llm, "prompt_tokens", 0)
+        rec["ingest_completion_tokens"] = getattr(llm, "completion_tokens", 0)
         rec["ingest_sec_per_episode"] = round(rec["ingest_seconds"] / max(n_ok, 1), 2)
 
         # ---- search ----
@@ -235,12 +246,19 @@ async def _run_question_pooled(q: dict, turns: list, args) -> dict:
         rec["search_hit"] = any(ans_l in str(t).lower() for t in retrieved_all)
 
         # ---- reader ----
+        # K-G2 (audit fix): give the reader the retrieved EPISODE TEXT, not only
+        # facts and entity summaries (the old reader saw facts+entities only).
         ctx_parts = []
+        if episode_texts:
+            ctx_parts.append("Retrieved conversation turns:\n"
+                             + "\n".join(f"- {t}" for t in episode_texts))
         if facts:
             ctx_parts.append("Facts:\n" + "\n".join(f"- {f}" for f in facts))
         if node_summaries:
             ctx_parts.append("Entities:\n" + "\n".join(f"- {s}" for s in node_summaries))
         ctx = "\n\n".join(ctx_parts) or "(no memory retrieved)"
+        rec["bundle_evidence"] = {"episode_texts": episode_texts, "facts": facts,
+                                  "node_summaries": node_summaries}
         reader_prompt = (
             "You are answering a question about a user's past conversations using "
             "the retrieved memory below.\n\n" + ctx + "\n\nQuestion: " + q["question"]
@@ -312,6 +330,8 @@ def aggregate(results: list[dict], wall_clock: float, cfg: dict) -> dict:
             "mean_ingest_seconds_per_question": round(tot_ing / len(ok), 1),
             "search_hit_rate": rate(lambda r: r.get("search_hit"), ok),
             "qa_accuracy": rate(lambda r: r.get("qa_correct"), done),
+            # K-G3 (audit fix): failures stay in the denominator (counted as wrong).
+            "qa_accuracy_all_attempted": rate(lambda r: r.get("qa_correct"), results),
             "qa_accuracy_over_ingested": rate(lambda r: r.get("qa_correct"), ok),
             "gold_in_selection_rate": rate(lambda r: r.get("gold_in_selection"), ok),
             "mean_facts_retrieved": round(sum(r.get("n_facts", 0) for r in ok) / len(ok), 2),
@@ -390,12 +410,16 @@ def main():
 
     done_ids = set()
     if args.resume and DETAIL_OUT.exists():
+        # K-G3 (audit fix): resume skips only SUCCESSFULLY-completed questions;
+        # failed ones (fatal_error, or nothing ingested) are retried.
         for line in DETAIL_OUT.open():
             try:
-                done_ids.add(json.loads(line)["question_id"])
+                r = json.loads(line)
+                if not r.get("fatal_error") and r.get("n_episodes_ingested"):
+                    done_ids.add(r["question_id"])
             except Exception:  # noqa: BLE001
                 pass
-        print(f"resume: {len(done_ids)} questions already done, skipping them")
+        print(f"resume: {len(done_ids)} successfully-done questions, retrying the rest")
 
     pending = [q for q in questions if q["question_id"] not in done_ids]
     payloads = [(q, turns_by_hid[q["history_id"]]) for q in pending]
@@ -435,11 +459,68 @@ def main():
     wall = time.time() - t_start
 
     # Final aggregates read from the detail jsonl (covers resumed rows too).
-    all_recs = [json.loads(l) for l in DETAIL_OUT.open()]
+    # Dedup by question_id keeping the LAST record (a successful retry supersedes
+    # an earlier failure) so resumed failures are not double-counted.
+    _by_qid = {}
+    for l in DETAIL_OUT.open():
+        try:
+            r = json.loads(l); _by_qid[r["question_id"]] = r
+        except Exception:  # noqa: BLE001
+            pass
+    all_recs = list(_by_qid.values())
     out = {"config": cfg, "aggregates": aggregate(all_recs, wall, cfg),
            "per_question": all_recs}
     AGG_OUT.write_text(json.dumps(out, indent=2))
-    print(f"\nWrote {AGG_OUT}\n{json.dumps(out['aggregates'], indent=2)}")
+
+    # K-G2 (audit fix): write a bundles.jsonl in the shared EvidenceBundle contract
+    # so G's scripts/eval_runs.py (shared reader + judge) can rescore Graphiti the
+    # same way as the simple plans, instead of relying on this runner's self-judge.
+    BUNDLES_OUT = AGG_OUT.parent / f"graphiti_{args.tag}_bundles.jsonl"
+    with BUNDLES_OUT.open("w") as bf:
+        for r in all_recs:
+            ev = r.get("bundle_evidence") or {}
+            units = []
+            for t in ev.get("episode_texts", []):
+                units.append({"kind": "turn", "text": t})
+            for f in ev.get("facts", []):
+                units.append({"kind": "fact", "text": f})
+            for s in ev.get("node_summaries", []):
+                units.append({"kind": "entity", "text": s})
+            bf.write(json.dumps({
+                "question_id": r["question_id"],
+                "plan": "graphiti",
+                "evidence": units,
+                "meta": {"n_episodes_retrieved": r.get("n_episodes_retrieved"),
+                         "search_error": r.get("search_error"),
+                         "fatal_error": r.get("fatal_error")},
+            }) + "\n")
+
+    # K-G4 (audit fix): maintenance cost per ingested turn -> maintenance.json.
+    ok = [r for r in all_recs if r.get("n_episodes_ingested")]
+    tot_eps = sum(r["n_episodes_ingested"] for r in ok) or 1
+    tot_calls = sum(r.get("n_llm_calls_ingest", 0) for r in ok)
+    tot_ptok = sum(r.get("ingest_prompt_tokens", 0) for r in ok)
+    tot_ctok = sum(r.get("ingest_completion_tokens", 0) for r in ok)
+    tot_emb = sum(r.get("ingest_embed_calls", 0) for r in ok)
+    tot_sec = sum(r.get("ingest_seconds", 0) for r in ok)
+    MAINT_OUT = AGG_OUT.parent / f"graphiti_{args.tag}_maintenance.json"
+    MAINT_OUT.write_text(json.dumps({
+        "system": "graphiti", "tag": args.tag, "model": args.model,
+        "n_questions_ingested": len(ok), "total_ingested_turns": tot_eps,
+        "per_ingested_turn": {
+            "llm_calls": round(tot_calls / tot_eps, 4),
+            "llm_prompt_tokens": round(tot_ptok / tot_eps, 2),
+            "llm_completion_tokens": round(tot_ctok / tot_eps, 2),
+            "embed_calls": round(tot_emb / tot_eps, 4),
+            "seconds": round(tot_sec / tot_eps, 3),
+        },
+        "totals": {"llm_calls": tot_calls, "llm_prompt_tokens": tot_ptok,
+                   "llm_completion_tokens": tot_ctok, "embed_calls": tot_emb,
+                   "seconds": round(tot_sec, 1)},
+        "note": "token/embed counts are 0 unless the counting client populates them; "
+                "LLM calls and seconds are always recorded.",
+    }, indent=2))
+    print(f"\nWrote {AGG_OUT}\n{BUNDLES_OUT}\n{MAINT_OUT}\n{json.dumps(out['aggregates'], indent=2)}")
 
 
 if __name__ == "__main__":

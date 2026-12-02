@@ -51,7 +51,9 @@ def main():
                              max_tokens=96) or "I don't know").strip()
             jraw = llm.chat(JUDGE_SYS, judge_prompt(q["question"], q.get("answer", ""), pred),
                             max_tokens=4)
-            corr = 1 if re.search(r"correct", jraw, re.I) and not re.search(r"wrong", jraw, re.I) else 0
+            # K-A2 (audit fix): avoid "INCORRECT" matching "correct"; negatives first.
+            _jt = (jraw or "").strip().lower()
+            corr = 0 if re.search(r"\b(incorrect|not\s+correct|wrong)\b", _jt) else (1 if re.search(r"\bcorrect\b", _jt) else 0)
             return qid, q["question_type"], corr
 
         acc, by_type = [], defaultdict(list)

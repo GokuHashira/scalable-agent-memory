@@ -268,8 +268,9 @@ def get_sbert(device: str | None = None):
         with _SBERT_LOCK:
             if _SBERT is None:
                 from sentence_transformers import SentenceTransformer
-                _SBERT = SentenceTransformer("BAAI/bge-base-en-v1.5", device=device)
-                _SBERT.max_seq_length = 512
+                import os as _os
+                _SBERT = SentenceTransformer(_os.environ.get("ALLMEM_EMBED_MODEL", "BAAI/bge-base-en-v1.5"), device=device)
+                _SBERT.max_seq_length = 2048
     return _SBERT
 
 
