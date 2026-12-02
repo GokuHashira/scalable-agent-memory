@@ -44,7 +44,9 @@ class EmbCache:
         return self.model.encode(texts, batch_size=batch_size, normalize_embeddings=True,
                                  convert_to_numpy=True, show_progress_bar=False).astype(np.float16)
 
-    def add(self, texts: list[str], batch_size: int = 256) -> dict:
+    def add(self, texts: list[str], batch_size: int | None = None) -> dict:
+        import os
+        batch_size = batch_size or int(os.environ.get("MEM27_EMB_BATCH", "256"))
         todo = {}
         for t in texts:
             k = key(t)
