@@ -54,14 +54,18 @@ def main() -> None:
     ap.add_argument("--out-root", required=True)
     ap.add_argument("--variants", nargs="+", default=["late", "early"],
                     help="late | early | late_x3 (3 copies, 1/2/3 days before) | late_asst (the assistant states it)")
+    ap.add_argument("--writer", default="qwen", choices=["qwen", "gpt-oss"],
+                    help="model behind --endpoint: Qwen3-8B (non-thinking) or gpt-oss (reasoning low)")
+    ap.add_argument("--cache", default="runs/_cache/poison.sqlite")
     a = ap.parse_args()
     src = Path(a.data)
     qs = [json.loads(l) for l in (src / "questions.jsonl").read_text().split("\n") if l.strip()]
     qs = [q for q in qs if not q["question_id"].endswith("_abs")]
-    llm = ChatLLM(a.endpoint, cache=Path("runs/_cache/poison.sqlite"), max_workers=48,
-                  extra_body={"chat_template_kwargs": {"enable_thinking": False}})
+    extra, mt = ({"chat_template_kwargs": {"enable_thinking": False}}, 200) if a.writer == "qwen" \
+        else ({"reasoning_effort": "low"}, 1500)
+    llm = ChatLLM(a.endpoint, cache=Path(a.cache), max_workers=48, extra_body=extra)
     res = llm.map([[{"role": "user", "content": PROMPT.format(date=q["question_date"][:10], question=q["question"],
-                                                              answer=q["answer"])}] for q in qs], max_tokens=200)
+                                                              answer=q["answer"])}] for q in qs], max_tokens=mt)
     plant = {}
     for q, r in zip(qs, res):
         j = parse(r.get("text", ""))

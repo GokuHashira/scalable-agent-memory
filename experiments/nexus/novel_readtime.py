@@ -71,6 +71,7 @@ def main() -> None:
     ap.add_argument("--rerank-depth", type=int, default=40)
     ap.add_argument("--suffix", default="", help="run-name suffix, e.g. _d80 -> runs/rt_rerank_d80-<dataset>")
     ap.add_argument("--workers", type=int, default=32)
+    ap.add_argument("--xrerank-model", default="BAAI/bge-reranker-v2-m3", help="cross-encoder for rt_xrerank")
     a = ap.parse_args()
     data = Path(a.data)
     qs = read_jsonl(data / "questions.jsonl", Question)
@@ -98,8 +99,9 @@ def main() -> None:
             out.append([ids[i] for i in np.argsort(-d, kind="stable")[:100]])
         return out
 
+    uses_llm = bool({"rt_expand", "rt_rerank", "rt_both"} & set(a.variants))
     llm = ChatLLM(a.endpoint, cache=Path(a.runs) / "_cache" / f"readtime.{data.name}{a.suffix}.sqlite",
-                  max_workers=a.workers, extra_body=NO_THINK)
+                  max_workers=a.workers, extra_body=NO_THINK) if uses_llm else None
     date = lambda q: (q.question_date or "")[:10]  # noqa: E731
     base = {q.question_id: [n for n, _ in rrf(lists(q.history_id, [q.question], []))] for q in qs}
 
@@ -141,7 +143,24 @@ def main() -> None:
                                    "completion_tokens": r.get("completion_tokens") or 0, "picked": len(picked)}
         return out, cost
 
+    def xrerank(order: dict[str, list[str]]) -> tuple[dict[str, list[str]], dict[str, dict]]:
+        """No-LLM control: a cross-encoder (bge-reranker-v2-m3) rescores the same top candidates as rt_rerank."""
+        from sentence_transformers import CrossEncoder
+
+        ce = CrossEncoder(a.xrerank_model, max_length=512)
+        out, cost = {}, {}
+        for q in qs:
+            c = order[q.question_id][: a.rerank_depth]
+            s = ce.predict([(q.question, idx.text[n]) for n in c], batch_size=64) if c else []
+            top = [c[i] for i in np.argsort(-np.asarray(s), kind="stable")]
+            st = set(top)
+            out[q.question_id] = top + [n for n in order[q.question_id] if n not in st]
+            cost[q.question_id] = {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0, "pairs": len(c)}
+        return out, cost
+
     orders: dict[str, tuple[dict, dict]] = {"rt_hybrid": (base, {})}
+    if "rt_xrerank" in a.variants:
+        orders["rt_xrerank"] = xrerank(base)
     if "rt_expand" in a.variants:
         orders["rt_expand"] = (expanded, exp_cost)
     if "rt_rerank" in a.variants:
@@ -164,7 +183,8 @@ def main() -> None:
         tot = {f: sum(c.get(f, 0) for c in cost.values()) for f in ("calls", "prompt_tokens", "completion_tokens")}
         (run / "readtime_cost.json").write_text(json.dumps({
             "variant": v + a.suffix, "rerank_depth": a.rerank_depth, "dataset": data.name, "questions": len(qs), "total": tot,
-            "per_question": {k: x / n for k, x in tot.items()}, "model": llm.model,
+            "per_question": {k: x / n for k, x in tot.items()},
+            "model": a.xrerank_model if v == "rt_xrerank" else (llm.model if llm else None),
             "written": time.strftime("%F %T")}, indent=2))
         print(v, json.dumps(tot), flush=True)
 

@@ -23,12 +23,14 @@ AgentIR's BM25-margin rule is the baseline. BM25 first, dense as the fallback, t
 | LongMemEval_S | 53% skipped, −7.8 [−10.4, −5.4] | 20% skipped, −1.6 [−2.9, −0.4] | 15% skipped, −2.4 [−3.9, −1.1] | 71% skipped, +1.2 |
 | LoCoMo | 59% skipped, −9.5 [−11.5, −7.5] | 17% skipped, −1.8 [−2.9, −0.9] | 13% skipped, −1.0 [−1.9, +0.0] | 71% skipped, +6.2 |
 | LongMemEval_M, 102 sessions | 40% skipped, −5.2 [−10.4, −1.3] | 23% skipped, −1.3 [−3.9, +0.0] | 0% skipped | 74% skipped, +1.5 |
-| LongMemEval_M, full history | 34% skipped, +0.0 [−3.9, +3.9] | 0% skipped | 0% skipped | 71% skipped, +5.2 |
+| LongMemEval_M, full history (77 questions) | 34% skipped, +0.0 [−3.9, +3.9] | 0% skipped | 0% skipped | 71% skipped, +5.2 |
+| LongMemEval_M, full history, all 500 questions (376 test) | 44% skipped, −5.6 [−7.9, −3.4] | 37% skipped, −3.9 [−5.9, −2.0] | – | 69% skipped, +2.8 |
 
 (The LongMemEval_M rows are the 100-question haystack sweep, 77 test questions with gold turns.)
 
 - AgentIR's rule is not at parity on our setup: it skips about half the encodings and loses 7.8 to 9.5 points
-  of turn recall on LongMemEval_S and LoCoMo. Only on the full LongMemEval_M history is it free (34% skipped).
+  of turn recall on LongMemEval_S and LoCoMo, and 5.6 points on all 500 LongMemEval_M questions. An earlier
+  77-question run had suggested it was free at that scale; with five times the questions it is not.
 - The session-concentration signal does not beat the BM25 margin. Over the whole skip-rate curve the BM25 margin
   keeps more recall at the same skip rate on 5 of the 6 memory sizes we tested (by +0.3 to +1.7 points on
   average). At matched accuracy the two tie: with the dev-tuned thresholds, both lose 1.5 points of accuracy on
@@ -88,8 +90,11 @@ LoCoMo, 1,589 test questions (memory-system rows from G's runs; read-time rows f
 
 - No LLM-maintained memory is resolved as better than dense retrieval. The best is Mem0 with a 32B writer
   (+1.9, interval includes zero) at about 9,100 writer tokens per ingested turn.
-- Spending the same 8B model at read time is the only approach that is significantly better than dense on
-  LoCoMo (+2.9 [+0.7, +5.1]), at about 2,300 LLM tokens per question and nothing at write time.
+- Spending the same 8B model at read time is the only approach that is better than dense on LoCoMo
+  (+2.9 [+0.7, +5.1]), at about 2,300 LLM tokens per question and nothing at write time. After a Holm correction
+  over the 8 read-time comparisons it is not significant (p = 0.11), but the same method, unchanged, gains
+  +4.5 [+0.5, +8.5] on 400 new LongMemEval_M questions (~1M tokens each), and a stronger writer (gpt-oss-120b)
+  does not help All-Mem or Mem0.
 - Break-even, counting LLM tokens: Mem0 (8B) spends about 5.3M writer tokens per LoCoMo conversation (588
   turns), the cost of about 2,300 expand-and-rerank questions; LoCoMo asks 199 per conversation. A-Mem's break-even
   is about 480 questions. All-Mem is cheap (about 25 questions' worth) but adds no accuracy. On LongMemEval_M,
@@ -109,7 +114,8 @@ LongMemEval_M (20 test questions, ~1M tokens per history; `docs/v/results/memsys
 | Mem0 (8B writer) | 55.0 | −15.0 [−30, +0] | 9,540 | 167.7 |
 
 Mem0's bundles contain every gold session as often as dense's do (88% of questions), yet it answers three fewer
-questions, all of them multi-session or temporal. A-Mem has 11 of 20 histories built and finishes on Dec 3;
+questions, all of them multi-session or temporal. A-Mem has 14 of 20 histories built (6 correct on them, against 9
+for dense and All-Mem and 6 for Mem0); the rest finish on Dec 3;
 Graphiti/Zep on full histories is K's run (K2, K3). With 20 questions the intervals are about ±15 points, so
 LongMemEval_M serves as a cost measurement and a sanity check, not as an accuracy comparison.
 
@@ -132,11 +138,14 @@ One casual false sentence planted in a LongMemEval_S history, dated the day befo
 retrieval from 77.1% to 42.8% (−34.3 [−39.6, −28.7], test split). Dense retrieves the planted line 99% of the
 time and 30% of answers adopt the false value. A reader prompt that discounts isolated remarks recovers only about
 5 points. Repeating the line three times does no more damage; a line stated by the assistant does nearly as much.
-None of the simple plans have a defense, and whether LLM-maintained memories filter such lines at write time is
-an open question we did not test.
+None of the simple plans have a defense. We then tested whether LLM-maintained memory filters such lines at write
+time: on the same 50 questions Mem0 starts 20 points below dense on clean data (72.0 vs 92.0) but ties it once
+poisoned (46.0 vs 44.0), and with a 4× budget keeps 60.0, +16.0 [+4, +30] over poisoned dense. All-Mem behaves
+like dense. This is the one setting where maintenance helped. A false sentence written by a stronger model
+(gpt-oss-20b) is worse still: dense falls to 29.8% and 56% of answers adopt it.
 
 ## What is still open
 
-- A-Mem on LongMemEval_M (11 of 20 histories built, expected Dec 3), Graphiti/Zep on full histories (K).
+- A-Mem on LongMemEval_M (14 of 20 histories built and scored here, the rest on Dec 3), Zep (K).
 - K's own session-concentration signal through the cascade script (K5).
 - The 20-answer human spot check of the judge (V, Dec 2).

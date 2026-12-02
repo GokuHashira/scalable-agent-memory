@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
 import time
@@ -76,7 +77,11 @@ def run_reader(run_dir: str | Path, data_dir: str | Path, endpoint: str, prompt_
         print(f"[reader] reuse {len(bundles) - len(todo)}/{len(bundles)} rows of {run_dir / out_name}; "
               f"{len(todo)} to read", file=sys.stderr, flush=True)
     t0 = time.time()
-    todo_outs = llm.map([msgs[i] for i in todo], max_tokens=max_tokens,
+    # opt-in sampling for reader-noise runs (MEM27_READER_TEMP / MEM27_READER_SEED); default stays greedy, seed 0
+    samp = {}
+    if os.environ.get("MEM27_READER_TEMP"):
+        samp = {"temperature": float(os.environ["MEM27_READER_TEMP"]), "seed": int(os.environ.get("MEM27_READER_SEED", "0"))}
+    todo_outs = llm.map([msgs[i] for i in todo], max_tokens=max_tokens, **samp,
                         progress=lambda d, n: print(f"[reader] {d}/{n} {time.time() - t0:.0f}s", file=sys.stderr, flush=True))
     outs: list[dict | None] = [None] * len(bundles)
     for i, o in zip(todo, todo_outs):

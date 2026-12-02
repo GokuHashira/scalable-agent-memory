@@ -269,6 +269,9 @@ turns) it skips 33.8% of query encodings at no measurable loss: +0.000 [−0.039
 AgentIR threshold (margin ≥ 0.10), not retuned. The oracle could skip
 71.4% and gain +0.052. K's session-concentration signal, tuned on dev, chose to skip nothing at M scale.
 
+Update, Dec 2 (X4): with all 500 LongMemEval_M questions (376 test questions with gold turns) the same rule skips
+44% and loses 5.6 points [−7.9, −3.4]. The "no loss at M scale" above was a 77-question result and does not hold.
+
 ### N2. Spend the LLM at read time, not write time
 
 `experiments/nexus/novel_readtime.py`. Mem0, A-Mem and All-Mem call the writer for every turn whether or not
@@ -500,6 +503,36 @@ It breaks clean accuracy, because many questions need facts from several session
 single session never sees. Against poisoning it only lowers adoption from 30.0% to 25.5% and still loses accuracy.
 A defense for conversational memory has to keep cross-session reasoning.
 
+## Dec 2 follow-ups (X1 to X9): the open items on the check-in slides
+
+Each one answers a caveat or open question written on the Dec 3 slides. Full tables with paired intervals are in
+`docs/v/results/x_followups.md` (written by `experiments/nexus/x_report.py`); the summary of everything is
+`docs/v/FINDINGS.md`. Scripts: `prep_dec2.py`, `prep_lmem.py`, `t_memsys2.sh`, `t_xeval.sh`, `x_merge.py`,
+`make_tasks_X.sh`, `make_tasks_X2.sh`. Memory systems are built once with an 8,192-token / 50-result budget
+(`configs/retrieval_big.yaml`) and re-packed to the frozen 2,048 / 20 from the same ranking (`x_merge.py`), so both
+budgets come from one build.
+
+| | slide caveat | what we ran | result |
+|---|---|---|---|
+| X1 | could maintained memory pay off with conflicting facts? | Mem0, A-Mem, All-Mem on G's LongMemEval_S subset, clean vs one planted false sentence | same 50 questions: Mem0 clean 72.0 → poisoned 46.0, dense 92.0 → 44.0; at 4× budget Mem0 keeps 60.0, +16.0 [+4, +30] over poisoned dense. All-Mem (87 questions) behaves like dense (−4.6 [−12.6, +3.4]) |
+| X2 | open-weight writers only; do we need a stronger one? | All-Mem and Mem0 on LoCoMo with gpt-oss-120b vs a Qwen3-8B rebuild | no gain: All-Mem −0.2 to −0.4, Mem0 −2.2 (5 conversations), none resolved |
+| X3 | is the shared budget fair to memory systems? | every build scored at 2,048 and 8,192 tokens; dense at both | a bigger budget does not help on clean data (dense −6.0 on LongMemEval_S) |
+| X4 | read-time on more data; AgentIR at scale on more than 77 questions | all 500 LongMemEval_M questions in 10 shards | expand + rerank +4.5 [+0.5, +8.5]; AgentIR rule −5.6 recall at 44% skipped |
+| X5 | compare with a no-LLM reranker | bge-reranker-v2-m3 on the same 40 candidates | LoCoMo +2.6 over no rerank (LLM adds +0.8); LongMemEval_S LLM rerank beats it by +5.2 |
+| X6 | one significant result of 8, no correction | Holm over the 8 read-time comparisons | LoCoMo +2.9 has p = 0.014, Holm p = 0.11 |
+| X7 | false sentences written by the same 8B model | planted sentences written by gpt-oss-20b | worse: dense 76.2 → 29.8, adoption 56% (8B-written: 43.2, 30%) |
+| X8 | single reader run | three sampled reader runs (T = 0.7) | sd 1 to 2.5 points; ~20% of answers flip; rt_both > dense on LoCoMo at all three seeds |
+| X9 | does read-time reranking resist the planted sentence? | rt_hybrid / cross-encoder / LLM rerank on the poisoned set | hybrid without rerank drops 26.4 against 33.0 for dense (poisoned +3.2 [−0.6, +7.0]); reranked versions in `x_followups.md` |
+
+Scope cuts to finish by Dec 2 evening: Mem0 and A-Mem in X1 ran on subsets of the 97 histories, A-Mem in X2 on 5
+of 10 conversations with the 8B writer only, and Mem0 with the 120B writer on 5 conversations. The cut tasks are
+in the queue's `dropped/` folder on Nexus and can be put back for the report.
+
+One more bug from this round: replacing a bash script on NFS from the login node while compute nodes are running
+it makes those runs lose the file and exit 0 without doing the work (the rename is atomic for the writer, but the
+other NFS clients' open handles go stale). Eleven All-Mem builds were hit and rerun. Scripts that tasks execute
+should get a new file name for every change, never be replaced in place.
+
 ## Negative and null results, in one place
 
 - Hybrid, bounded traversal, one-hop and summary-first never beat dense significantly on LongMemEval_S.
@@ -544,9 +577,6 @@ A defense for conversational memory has to keep cross-session reasoning.
 
 ## Still running (not reported above)
 
-- A-Mem on the 20 LongMemEval_M histories (V8). As of Dec 2, 11:40: 11 of 20 histories are built. A-Mem takes
-  ~16 h per history because every turn needs two sequential writer calls, and five histories were pre-empted
-  and restarted from zero. The last ones should finish around 02:00 on Dec 3; scoring runs automatically after.
-  An interim score on the 11 finished histories (`amem_p11-lme_m_20`, `amem_direct_p11-lme_m_20`) is queued.
-
-These will be added here when they finish.
+- A-Mem on all 20 LongMemEval_M histories (V8): 14 of 20 built by Dec 2 evening, the rest around 02:00 on Dec 3,
+  scored automatically after. The interim score on 14 is in `docs/v/FINDINGS.md`.
+- Zep is Kaousheik's run.
