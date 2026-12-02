@@ -55,7 +55,13 @@ def main(argv=None):
     ap.add_argument("--emb", default="runs/_emb/bge_base")
     ap.add_argument("--methods", nargs="+", default=["vref_bm25", "vref_dense", "vref_hybrid"])
     ap.add_argument("--device", default=None)
+    ap.add_argument("--emb-model", default="BAAI/bge-base-en-v1.5",
+                    help="sentence-transformers model for vref_dense (Nov 30 rerun: Qwen/Qwen3-Embedding-0.6B)")
+    ap.add_argument("--query-prefix", default=None,
+                    help="query instruction (default: bge's; for Qwen3 use configs/retrieval.yaml encoder.query_prefix)")
+    ap.add_argument("--max-seq-length", type=int, default=512)
     a = ap.parse_args(argv)
+    qprefix = QUERY_PREFIX if a.query_prefix is None else a.query_prefix
 
     data = Path(a.data)
     qs = read_jsonl(data / "questions.jsonl", Question)
@@ -63,12 +69,12 @@ def main(argv=None):
     need_dense = any(m != "vref_bm25" for m in a.methods)
     emb = None
     if need_dense:
-        emb = EmbCache(a.emb, device=a.device)
+        emb = EmbCache(a.emb, model_name=a.emb_model, device=a.device, max_seq_length=a.max_seq_length)
         turn_texts = [idx.text[n] for n in idx.meta if idx.meta[n][2] >= 0]
         info = emb.add(turn_texts)
         print(f"[embed] corpus: {info}", flush=True)
         emb.model  # load before timing queries
-        emb.encode([QUERY_PREFIX + "warm up"])
+        emb.encode([qprefix + "warm up"])
     env = collect_env(seed=0)
     out = {m: [] for m in a.methods}
     t_start = time.time()
@@ -87,7 +93,7 @@ def main(argv=None):
             res["vref_bm25"] = ([ids[i] for i in order], [float(s[i]) for i in order], {"bm25": bm_ms})
         if need_dense:
             t0 = time.perf_counter()
-            qv = emb.encode([QUERY_PREFIX + q.question])[0].astype(np.float32)
+            qv = emb.encode([qprefix + q.question])[0].astype(np.float32)
             qe_ms = (time.perf_counter() - t0) * 1000
             t0 = time.perf_counter()
             M = emb.get(texts).astype(np.float32)
@@ -113,7 +119,7 @@ def main(argv=None):
         write_jsonl(run / "rankings.jsonl", out[m])
         write_json(run / "env.json", env)
         write_json(run / "run_config.json", {"method": m, "data": str(data), "top": TOP, "rrf_k": RRF_K,
-                                             "embedding": "BAAI/bge-base-en-v1.5", "granularity": "turn"})
+                                             "embedding": a.emb_model, "query_prefix": qprefix, "granularity": "turn"})
         print(f"wrote {run}/rankings.jsonl", flush=True)
 
 

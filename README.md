@@ -29,3 +29,8 @@ query planners and their reference retrievers, `reader/` the vLLM reader, and `o
 headroom analysis. `allmem/` and `graphiti/` hold the external memory-system baselines.
 `scripts/` holds thin CLIs and `scripts/slurm/` the Slurm wrappers. Experiment knobs live in `configs/`. Tests are in
 `tests/`, and run outputs go to `runs/<method>-<dataset>-seed<N>-<cold|warm>/`, which is git-ignored.
+
+## Workstream V on Nexus (Dec 2026)
+
+Runs on UMIACS Nexus, LongMemEval_M, the memory-poisoning and read-time experiments, and all of their
+results: see [`experiments/README.md`](experiments/README.md).
