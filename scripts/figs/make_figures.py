@@ -5,6 +5,8 @@
   fig1_accuracy_vs_cost   LoCoMo answer accuracy against LLM tokens spent per ingested turn, per system and writer
   fig2_deferred_work      maintenance time per update, eager against deferred refresh, by plan and corpus size
   fig3_scaling            retrieval latency and HNSW recall against corpus size
+  fig4_routing            encodings skipped against turn recall for the BM25-margin rule
+  fig5_latency            warm retrieval latency per plan
 
 Each figure is written as .png and .svg together with a .csv of the plotted values.
 """
@@ -303,10 +305,106 @@ def fig_scaling(stream: dict, out: Path) -> None:
     save(fig, out, "fig3_scaling", rows)
 
 
+def fig_routing(final: Path, out: Path) -> None:
+    """Skip rate against turn recall for the BM25-margin rule, with the AgentIR threshold and the oracle marked."""
+    rows = []
+    fig, axes = plt.subplots(1, 2, figsize=(9.2, 3.9), sharey=False)
+    for ax, (key, title) in zip(axes, (("lme_s", "LongMemEval_S"), ("locomo", "LoCoMo")), strict=True):
+        data = json.loads((final / f"skip_cascade_{key}_dense.json").read_text())
+        curve = sorted((c["skip_rate"], c["turn_recall@20"]) for c in data["curves"]["bm25_margin"])
+        xs, ys = zip(*curve, strict=True)
+        ax.plot([100 * x for x in xs], ys, color=BLUE, linewidth=2, label="BM25-margin rule, all thresholds")
+        policies = {p["policy"]: p for p in data["policies"]}
+        full = policies["always full"]["turn_recall@20"]["value"]
+        ax.axhline(full, color=MUTED, linewidth=1, linestyle=(0, (4, 3)))
+        ax.text(1, full + 0.004, "always dense", color=MUTED, fontsize=9, va="bottom")
+        agentir = next(p for name, p in policies.items() if "AgentIR" in name)
+        oracle = next(p for name, p in policies.items() if name.startswith("oracle"))
+        for policy, colour, marker, label in (
+            (agentir, ORANGE, "o", "AgentIR threshold (0.10)"),
+            (oracle, AQUA, "D", "oracle"),
+        ):
+            x, y = 100 * policy["skip_rate"], policy["turn_recall@20"]["value"]
+            ax.scatter(x, y, s=80, color=colour, marker=marker, edgecolor="white", linewidth=1.5, zorder=3, label=label)
+            ax.text(x + 2.5, y, f"{x:.0f}% skipped\nrecall {y:.3f}", fontsize=9, va="center")
+            rows.append(
+                {"dataset": key, "point": label, "skip_rate_pct": round(x, 1), "turn_recall_at_20": round(y, 4)}
+            )
+        rows += [
+            {"dataset": key, "point": "curve", "skip_rate_pct": round(100 * x, 1), "turn_recall_at_20": round(y, 4)}
+            for x, y in curve
+        ]
+        ax.set_xlim(0, 100)
+        ax.set_xlabel("Query encodings skipped, %")
+        ax.set_ylabel("Turn recall@20")
+        ax.set_title(title, loc="left", fontsize=11)
+    axes[0].legend(frameon=False, fontsize=9, loc="lower left")
+    fig.suptitle("Skipping the encoder with a BM25-margin rule costs recall", x=0.01, ha="left", fontsize=12)
+    fig.tight_layout()
+    save(fig, out, "fig4_routing", rows)
+
+
+def fig_latency(runs: Path, out: Path) -> None:
+    """Warm median latency per plan on one H100, for both datasets."""
+    order = ["bm25", "dense", "hybrid", "summary_first", "one_hop", "bounded", "hybrid_mmr", "hybrid_rerank"]
+    names = {
+        "bm25": "BM25",
+        "dense": "dense",
+        "hybrid": "hybrid",
+        "summary_first": "summary-first",
+        "one_hop": "one-hop",
+        "bounded": "bounded",
+        "hybrid_mmr": "hybrid + MMR",
+        "hybrid_rerank": "hybrid + rerank",
+    }
+    rows = []
+    for key, label in (("locomo", "LoCoMo"), ("lme_s", "LongMemEval_S")):
+        path = runs / f"latency-{key}" / "latency.json"
+        if not path.exists():
+            continue
+        summary = json.loads(path.read_text())["summary"]
+        for plan in order:
+            if plan in summary:
+                rows.append(
+                    {
+                        "dataset": label,
+                        "plan": names[plan],
+                        "warm_p50_ms": round(summary[plan]["warm_p50_ms"]["median"], 2),
+                        "warm_p95_ms": round(summary[plan]["warm_p95_ms"]["median"], 2),
+                        "cold_first_ms": round(summary[plan]["cold_first_ms"]["median"], 1),
+                        "qps_1_client": round(summary[plan]["c_low_qps"]["median"], 1),
+                        "qps_3_clients": round(summary[plan]["c_high_qps"]["median"], 1),
+                    }
+                )
+    if not rows:
+        return
+    fig, ax = plt.subplots(figsize=(8.4, 4.2))
+    datasets = [d for d in ("LoCoMo", "LongMemEval_S") if any(r["dataset"] == d for r in rows)]
+    height = 0.36
+    for j, (dataset, colour) in enumerate(zip(datasets, (BLUE, ORANGE), strict=False)):
+        for i, plan in enumerate(order):
+            value = next((r["warm_p50_ms"] for r in rows if r["dataset"] == dataset and r["plan"] == names[plan]), None)
+            if value is None:
+                continue
+            y = i + (j - 0.5) * (height + 0.03)
+            ax.barh(y, value, height=height, color=colour, label=dataset if i == 0 else None)
+            ax.text(value + 0.8, y, f"{value:.1f}", va="center", fontsize=9)
+    ax.set_yticks(range(len(order)))
+    ax.set_yticklabels([names[p] for p in order])
+    ax.invert_yaxis()
+    ax.grid(axis="y", visible=False)
+    ax.set_xlabel("Warm retrieval latency, median ms (one H100, one client)")
+    ax.set_title("One retrieval costs about one embedding call", loc="left", fontsize=12)
+    ax.set_xlim(0, max(r["warm_p50_ms"] for r in rows) * 1.15)
+    ax.legend(frameon=False, fontsize=9, loc="center right")
+    save(fig, out, "fig5_latency", rows)
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Draw the report figures from saved outputs.")
     parser.add_argument("--runs", default="runs")
     parser.add_argument("--stream", default="docs/final/stream_results.json")
+    parser.add_argument("--final", default="docs/final", help="directory with the skip_cascade_*.json files")
     parser.add_argument("--out", default="docs/final/figs")
     args = parser.parse_args(argv)
     out = Path(args.out)
@@ -314,6 +412,8 @@ def main(argv: list[str] | None = None) -> None:
     stream = json.loads(Path(args.stream).read_text())
     fig_deferred_work(stream, out)
     fig_scaling(stream, out)
+    fig_routing(Path(args.final), out)
+    fig_latency(Path(args.runs), out)
 
 
 if __name__ == "__main__":
