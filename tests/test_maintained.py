@@ -1,14 +1,19 @@
 """Incremental maintenance: incremental state equals a rebuild, refresh policies set stale flags and defer work
 as specified, updates are versioned not deleted, and budgets and determinism hold on the update path."""
 
+import json
+
 import numpy as np
 import pytest
 
+from mem27.data.synth import SynthConfig, generate
+from mem27.retrieval import stream
 from mem27.retrieval.dense import DenseRetriever
+from mem27.retrieval.encoder import StubEncoder
 from mem27.retrieval.incremental import IncrementalBM25, VectorIndex
 from mem27.retrieval.links import build_links
 from mem27.retrieval.maintained import MaintainedMemory, RefreshPolicy
-from mem27.schema import Note, RetrievalRequest
+from mem27.schema import Note, RetrievalRequest, read_jsonl
 
 PLANS = ("bm25", "dense", "hybrid", "summary_first", "one_hop", "bounded")
 BASE, STREAM = 68, 42  # fixture histories hold 110 notes; the stream starts on a turn note
@@ -248,6 +253,39 @@ def test_apply_update_versions_and_stale_flags(history, encoder, config):
         flagged.insert(new)
 
 
+def test_base_corpus_supersession_closes_the_old_note(history, encoder, config):
+    """A supersession pointer inside the base corpus must close the old note exactly as a streamed update does."""
+    base, _ = history
+    old = base[10]
+    new = versioned(old, old.text + " corrected zzzunique", "2099-01-01T00:00:00")
+    new.supersedes_note_id = old.note_id
+    memory = make(encoder, config, "bm25", version_policy="hide")
+    memory.build([Note.from_dict(n.__dict__ | {"links": []}) for n in [*base, new]])
+    assert memory.note(old.note_id).valid_to == new.ts
+    assert memory.is_stale(old.note_id) and not memory.is_stale(old.note_id, as_of=old.ts)
+    bundle = memory.retrieve(RetrievalRequest(query=old.text))
+    assert new.note_id in bundle.note_ids and old.note_id not in bundle.note_ids
+    past = memory.retrieve(RetrievalRequest(query=old.text, as_of_time=old.ts))
+    assert old.note_id in past.note_ids  # still the valid version at that time
+
+
+def test_traces_count_embedded_texts_and_refreshed_links(history, encoder, config):
+    base, stream_notes = history
+    note = turns_of(stream_notes)[0]
+    for plan, policy, texts, links in (
+        ("hybrid", "R0", 1, 0),
+        ("summary_first", "R0", 2, 0),  # the note and its re-embedded session summary
+        ("summary_first", "R1", 1, 0),
+        ("bounded", "R0", 1, 1),
+        ("bounded", "R1", 1, 0),
+    ):
+        memory = make(encoder, config, plan, policy)
+        memory.build(base)
+        trace = memory.insert(note)
+        assert (trace["embedded_texts"], trace["links_refreshed"]) == (texts, links), (plan, policy)
+        assert memory.build_work["embedded_texts"] >= len(turns_of(base))
+
+
 @pytest.mark.parametrize("plan", PLANS)
 def test_budget_and_determinism_on_the_update_path(plan, history, queries, encoder, config):
     base, stream = history
@@ -289,3 +327,73 @@ def test_misuse_fails_with_actionable_errors(encoder, config):
         RefreshPolicy.named("R9")
     with pytest.raises(RuntimeError, match="call build"):
         MaintainedMemory(encoder, config).retrieve(RetrievalRequest(query="x"))
+
+
+@pytest.fixture(scope="module")
+def tiny_stream(tmp_path_factory):
+    """A generated 600-note world: base corpus, update stream and 40 questions spread over the stream."""
+    root = tmp_path_factory.mktemp("stream")
+    generate(SynthConfig(name="t600", n_notes=600, n_questions=12, n_stream_questions=40), root)
+    return root / "t600"
+
+
+def ranked(run_dir):
+    return [(b["question_id"], b["note_ids"]) for b in read_jsonl(run_dir / "bundles.jsonl")]
+
+
+def test_stream_run_reuses_embeddings_and_records_where_they_came_from(tiny_stream, encoder, config, tmp_path):
+    path = tmp_path / "emb.npz"
+    first = stream.run_one(
+        encoder, config, tiny_stream, tmp_path / "live", plan="summary_first", cache=stream.open_cache(path, encoder)
+    )
+    emb = first["embedding"]
+    assert emb["updates_live"] == first["n_updates"] > 0 and emb["updates_cached"] == 0
+    assert emb["base_notes_live"] == first["n_base_notes"] and emb["live_ms_per_update_note"] > 0
+    assert first["per_update"]["embedded_texts"] == 2.0  # eager: each update embeds the note and its summary
+    assert first["components"] == ["summary"] and path.exists()
+
+    second = stream.run_one(
+        encoder, config, tiny_stream, tmp_path / "cached", plan="summary_first", cache=stream.open_cache(path, encoder)
+    )
+    emb = second["embedding"]
+    assert emb["updates_cached"] == second["n_updates"] and emb["base_notes_precomputed"] == second["n_base_notes"]
+    assert emb["cached_ms_charged_per_note"] == pytest.approx(first["embedding"]["live_ms_per_update_note"])
+    assert emb["per_note_cost_measured_on"] == "live" and emb["base_batch_embed_ms_live"] > 0
+    assert second["per_update"]["embed_ms"] == pytest.approx(first["embedding"]["live_ms_per_update_note"])
+    assert ranked(tmp_path / "cached") == ranked(tmp_path / "live")  # cached embeddings change no ranking
+    saved = json.loads((tmp_path / "cached" / "maintenance.json").read_text())
+    assert saved["embedding"]["cache_path"] == str(path)
+
+    class OtherEncoder(StubEncoder):
+        name = "other-encoder"
+
+    with pytest.raises(ValueError, match="holds embeddings of encoder"):
+        stream.open_cache(path, OtherEncoder())
+
+
+def test_limit_updates_asks_only_questions_dated_before_the_cut(tiny_stream, config, tmp_path):
+    updates = list(read_jsonl(tiny_stream / "updates.jsonl"))
+    limit = len(updates) // 3
+    report = stream.run_one(None, config, tiny_stream, tmp_path / "cut", plan="bm25", limit_updates=limit)
+    assert report["n_updates"] == limit and report["limit_updates"] == limit
+    assert 0 < report["n_questions"] < 40 and report["n_questions"] + report["n_questions_after_cut"] == 40
+    dates = {q["question_id"]: q["question_date"] for q in read_jsonl(tiny_stream / "questions_stream.jsonl")}
+    asked = [qid for qid, _ in ranked(tmp_path / "cut")]
+    assert all(dates[qid] < updates[limit]["ts"] for qid in asked)
+    full = stream.run_one(None, config, tiny_stream, tmp_path / "full", plan="bm25")
+    assert full["n_questions"] == 40 and full["n_questions_after_cut"] == 0 and full["n_updates"] == len(updates)
+    assert ranked(tmp_path / "full")[: len(asked)] == ranked(tmp_path / "cut")  # the cut changes nothing before it
+
+
+@pytest.mark.parametrize("plan", ["summary_first", "bounded"])
+def test_deferred_stream_does_less_work_and_flushes_to_the_eager_state(plan, tiny_stream, encoder, config, tmp_path):
+    reports = {
+        policy: stream.run_one(encoder, config, tiny_stream, tmp_path / policy, plan=plan, policy=policy)
+        for policy in ("R0", "R1")
+    }
+    count = "embedded_texts" if plan == "summary_first" else "links_refreshed"
+    eager, lazy = reports["R0"], reports["R1"]
+    assert sum(eager["outstanding_at_end"][name] for name in ("summary_ms", "links_ms")) == 0.0
+    assert lazy["per_update"][count] < eager["per_update"][count]  # work really was deferred
+    assert lazy["per_update"][count] <= lazy["per_update_incl_outstanding"][count] <= eager["per_update"][count]
+    assert lazy["retrieval_latency_ms"]["total"] >= lazy["retrieval_latency_ms_excl_refresh"]["total"]

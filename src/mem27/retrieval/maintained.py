@@ -48,6 +48,9 @@ from mem27.retrieval.summaries import SUMMARY_KIND, build_extractive_summaries
 from mem27.schema import EvidenceBundle, Link, Note, RetrievalRequest, Summary, Update, count_tokens
 
 MS_FIELDS = ("embed_ms", "bm25_ms", "ann_ms", "summary_ms", "links_ms")
+# Counts kept beside the timings: texts embedded (notes and re-embedded summaries; a cached note embedding still
+# counts, as its cost is charged), session summaries rebuilt, and notes whose semantic links were computed.
+COUNT_FIELDS = ("embedded_texts", "summaries_refreshed", "links_refreshed")
 MODES = ("eager", "lazy", "batched", "adaptive")
 PLAN_COMPONENTS = {"p0": (), "p1": (), "p2": (), "p3": ("summary",), "p4": ("links",), "p5": ("links",)}
 VERSION_POLICIES = ("flag", "hide", "chase")
@@ -88,6 +91,8 @@ class Work:
     def __init__(self) -> None:
         self.fields: dict[str, Any] = {name: 0.0 for name in MS_FIELDS}
         self.fields["summary_tokens"] = 0
+        for name in COUNT_FIELDS:  # machine-independent work counts, next to the timings
+            self.fields[name] = 0
 
     @contextmanager
     def timed(self, name: str) -> Generator[None]:
@@ -227,6 +232,12 @@ class MaintainedMemory:
         """Note ids and their fp16 embeddings in row order, for reuse as `precomputed` by another run."""
         return list(self._ids), self.vec.matrix.astype(np.float16)
 
+    @property
+    def components(self) -> list[str]:
+        """Derived components this store maintains under the refresh policy (the HNSW graph counts as one)."""
+        names = [name for name, used in (("summary", self._use_summary), ("links", self._use_links)) if used]
+        return [*names, "ann"] if self.vec.kind == "hnsw" else names
+
     def stats(self) -> dict[str, int]:
         return {
             "notes": len(self._ids),
@@ -314,6 +325,10 @@ class MaintainedMemory:
         self._version.setdefault(note.note_id, set()).add(old)
         self._version.setdefault(old, set()).add(note.note_id)
         self._superseded_by[old] = note.note_id
+        # An explicit pointer closes the old note whether it arrives in the base corpus or as an update; the
+        # generator's notes.jsonl carries the pointers of base-corpus supersessions but leaves valid_to open.
+        if self._notes[old].valid_to is None:
+            self._notes[old].valid_to = note.ts
 
     def _sim(self, a: int, b: int) -> float:
         """Cosine of two rows, computed the same way whichever note asks, so incremental and rebuilt links agree."""
@@ -363,6 +378,7 @@ class MaintainedMemory:
                     self._n_pending_links -= 1
                     if not waiting:
                         del self._pending_links[key]
+                work.fields["links_refreshed"] += 1
 
     def _rebuild_links(self, work: Work) -> None:
         """Semantic links of every note from scratch (exact for flat, ANN candidates for HNSW)."""
@@ -385,6 +401,7 @@ class MaintainedMemory:
                     for offset, candidates in enumerate(found):
                         row = start + offset
                         self._set_own_links(row, [int(c) for c in candidates if c >= 0 and c != row])
+        work.fields["links_refreshed"] += count
 
     # --- summaries ----------------------------------------------------------------------------------------------
 
@@ -417,6 +434,8 @@ class MaintainedMemory:
                 self._summaries[key] = summary
                 self._stale_summaries.discard(key)
         work.fields["summary_tokens"] += sum(self._note_tokens(nid) for k in keys for _, nid in self._sessions[k].turns)
+        work.fields["embedded_texts"] += len(keys)
+        work.fields["summaries_refreshed"] += len(keys)
 
     def summary(self, history_id: str, session_id: str) -> Summary | None:
         """The session's current summary record; `stale` is True while newer turns are not reflected in it."""
@@ -434,6 +453,7 @@ class MaintainedMemory:
                 vectors = self.encoder.encode_passages([n.text for n in missing])
             fresh = {n.note_id: v for n, v in zip(missing, vectors, strict=True)}
         work.fields["embed_ms"] += self.precomputed_embed_ms * (len(notes) - len(missing))
+        work.fields["embedded_texts"] += len(notes)
         rows = [fresh[n.note_id] if n.note_id in fresh else self.precomputed[n.note_id] for n in notes]
         return np.asarray(rows, dtype=np.float32), not missing
 

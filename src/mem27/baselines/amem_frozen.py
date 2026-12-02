@@ -86,6 +86,7 @@ from mem27.retrieval.encoder import make_encoder  # noqa: E402
 from mem27.schema import Note, write_jsonl  # noqa: E402
 
 PLAN = "amem"
+DIRECT_PLAN = "amem_direct"  # the same memory, direct hits only: no notes added by following links
 PAPER_REPO = "https://github.com/WujiangXu/AgenticMemory"
 LIBRARY_REPO = "https://github.com/agiresearch/A-mem"
 COUNTERS = ("analysis_calls", "evolution_calls", "llm_errors", "unusable_replies", "embedded_texts")
@@ -361,6 +362,10 @@ def retrieve(system: Any, module: Any, impl: str, question: str, k: int) -> list
             distance = hit.get("score")  # squared L2 between unit vectors: cosine = 1 - distance / 2
             score = 0.0 if distance is None else 1.0 - float(distance) / 2.0
             found.append((hit["id"], score, bool(hit.get("is_neighbor"))))
+    return _without_repeats(found, system)
+
+
+def _without_repeats(found: list[tuple[str, float, bool]], system: Any) -> list[tuple[str, float, bool]]:
     seen: set[str] = set()
     unique = []
     for item in found:
@@ -368,6 +373,34 @@ def retrieve(system: Any, module: Any, impl: str, question: str, k: int) -> list
             seen.add(item[0])
             unique.append(item)
     return unique
+
+
+def retrieve_direct(system: Any, impl: str, question: str, k: int) -> list[tuple[str, float]]:
+    """A-Mem's direct hits only, in rank order: the same search as `retrieve`, with no links followed.
+
+    Not derived from `retrieve`'s output, because there a direct hit that an earlier hit already linked to
+    is recorded as reached through the link.
+    """
+    if not system.memories:
+        return []
+    if impl == "paper":
+        notes = list(system.memories.values())
+        found = [
+            (notes[i].id, system.retriever.last_scores[int(i)], False) for i in system.retriever.search(question, k)
+        ]
+    else:
+        found = []
+        for hit in system.search_agentic(question, k):
+            if not hit.get("is_neighbor"):
+                distance = hit.get("score")
+                found.append((hit["id"], 0.0 if distance is None else 1.0 - float(distance) / 2.0, False))
+    return [(note_id, score) for note_id, score, _ in _without_repeats(found, system)]
+
+
+def direct_run_dir(out: Path) -> Path:
+    """Run directory of the direct-hits-only bundles written from the same memory: amem-X -> amem_direct-X."""
+    name = out.name.replace("amem", DIRECT_PLAN, 1) if "amem" in out.name else f"{DIRECT_PLAN}-{out.name}"
+    return out.with_name(name)
 
 
 def run_history(
@@ -432,6 +465,7 @@ def run_history(
     context.querying = True
     k = args.retrieve_k or config["max_results"]
     bundles = []
+    direct: list[dict[str, Any]] = []
     for question in questions:
         began = time.perf_counter()
         try:
@@ -461,6 +495,33 @@ def run_history(
                 trace,
             )
         )
+        # Budget-matched variant from the same memory: A-Mem's direct hits in rank order, without the linked
+        # notes its own retrieval interleaves (those take most of a 20-note bundle; see the trace's `linked`).
+        try:
+            hits = retrieve_direct(system, args.impl, question["question"], k)
+        except Exception:  # noqa: BLE001 - recorded on the main bundle's trace above
+            hits = []
+        packed = pack_to_budget(
+            [note_id for note_id, _ in hits],
+            [note_passage(system.memories[note_id]) for note_id, _ in hits],
+            [score for _, score in hits],
+            config["budget_tokens"],
+            config["max_results"],
+        )
+        direct_trace = {"memories_found": len(hits), "linked": 0, "stop_reason": packed.stop_reason}
+        if error:
+            direct_trace["error"] = error
+        direct.append(
+            make_bundle(
+                question["question_id"],
+                DIRECT_PLAN,
+                packed.note_ids,
+                packed.passages,
+                packed.scores,
+                (time.perf_counter() - began) * 1000.0,
+                direct_trace,
+            )
+        )
     if args.impl == "library":
         try:
             system.retriever.client.delete_collection(context.collection)
@@ -474,7 +535,7 @@ def run_history(
         "empty_bundles": sum(not b["note_ids"] for b in bundles),
         "cost": cost,
     }
-    return bundles, info
+    return bundles, {**info, "direct_bundles": direct}
 
 
 def main(argv: list[str] | None = None) -> dict[str, Any]:
@@ -538,6 +599,9 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     wall = time.perf_counter() - began
 
     write_jsonl(out / "bundles.jsonl", [b for h in histories for b in results[h][0]])
+    direct_out = direct_run_dir(out)
+    direct_out.mkdir(parents=True, exist_ok=True)
+    write_jsonl(direct_out / "bundles.jsonl", [b for h in histories for b in results[h][1].pop("direct_bundles")])
     infos = [results[h][1] for h in histories]
     turns = sum(info["turns"] for info in infos)
     total = {name: sum(info["cost"][name] for info in infos) for name in infos[0]["cost"]}
@@ -565,5 +629,6 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     if args.impl == "paper":  # the paper code's own process-wide tally of failures it absorbed
         report["amem_absorbed_failures"] = dict(getattr(module, "FAILURES", {}))
     (out / "maintenance.json").write_text(json.dumps(report, indent=2))
+    (direct_out / "maintenance.json").write_text(json.dumps({**report, "bundles": "direct hits only"}, indent=2))
     print(json.dumps({"turns": turns, "wall_seconds": round(wall, 1), **report["per_turn"]}, indent=2), flush=True)
     return report

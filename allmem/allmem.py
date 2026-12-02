@@ -378,6 +378,9 @@ def build_bank(notes: list[dict], turn_embs: np.ndarray, llm: LLM, cfg: AllMemCo
         stats["proposed_update_raw"] = stats.get("proposed_update_raw", 0) + len(prop.get("update_tasks") or [])
         split_q, merge_q, update_q = [], [], []
         for t in (prop.get("split_tasks") or []):
+            if not isinstance(t, dict):  # the writer sometimes returns a bare list or string here
+                stats["malformed_tasks"] = stats.get("malformed_tasks", 0) + 1
+                continue
             try:
                 c = float(t.get("confidence", 0))
             except Exception:
@@ -393,6 +396,9 @@ def build_bank(notes: list[dict], turn_embs: np.ndarray, llm: LLM, cfg: AllMemCo
             if c >= cfg.theta and nid in bank.units and bank.units[nid].visible == 1:
                 split_q.append(nid)
         for t in (prop.get("merge_tasks") or []):
+            if not isinstance(t, dict):  # the writer sometimes returns a bare list or string here
+                stats["malformed_tasks"] = stats.get("malformed_tasks", 0) + 1
+                continue
             try:
                 c = float(t.get("confidence", 0))
             except Exception:
@@ -408,6 +414,9 @@ def build_bank(notes: list[dict], turn_embs: np.ndarray, llm: LLM, cfg: AllMemCo
                 if coh >= cfg.gamma_merge:
                     merge_q.append(ids)
         for t in (prop.get("update_tasks") or []):
+            if not isinstance(t, dict):  # the writer sometimes returns a bare list or string here
+                stats["malformed_tasks"] = stats.get("malformed_tasks", 0) + 1
+                continue
             try:
                 c = float(t.get("confidence", 0))
             except Exception:
