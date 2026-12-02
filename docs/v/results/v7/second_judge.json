@@ -1,0 +1,16 @@
+{
+  "n": 600,
+  "second_judge": "Qwen/Qwen3-32B-AWQ",
+  "agreement": 0.955,
+  "kappa": 0.9064881089817594,
+  "acc_official": 0.5866666666666667,
+  "acc_second": 0.6083333333333333,
+  "per_type_agreement": {
+    "adversarial": 0.9914529914529915,
+    "multi-hop": 0.9166666666666666,
+    "open-domain": 0.8571428571428571,
+    "single-hop": 0.9671532846715328,
+    "temporal": 0.9357798165137615
+  },
+  "disagreements": 27
+}
