@@ -93,16 +93,25 @@ LoCoMo, 1,589 test questions (memory-system rows from G's runs; read-time rows f
 - Break-even, counting LLM tokens: Mem0 (8B) spends about 5.3M writer tokens per LoCoMo conversation (588
   turns), the cost of about 2,300 expand-and-rerank questions; LoCoMo asks 199 per conversation. A-Mem's break-even
   is about 480 questions. All-Mem is cheap (about 25 questions' worth) but adds no accuracy. On LongMemEval_M,
-  where each 5,322-turn history gets one question, the gap is far larger: All-Mem's measured 634K writer tokens per
-  history equal 182 read-time questions; Mem0 and A-Mem at their LoCoMo rates would equal about 13,800 and 2,900.
+  where each ~5,000-turn history gets one question, the gap is far larger. Measured writer tokens per history
+  are 577K for All-Mem, 46.3M for Mem0 and 15.0M for A-Mem (11 histories so far). At 3,456 read-time tokens per
+  question, those equal about 167, 13,400 and 4,300 questions.
 - Writer size does not rescue the systems: with gpt-oss-20b or Qwen3-32B, All-Mem's consolidation fires more often
   (1 operation in ten conversations with 8B, 40 with 20B, 63 with 32B) but accuracy does not move; A-Mem gets
   worse with the 20B writer (−2.9 [−5.2, −0.6]).
 
-LongMemEval_M (20 test questions, ~1M tokens per history): All-Mem ties dense (70.0 vs 70.0) at 119 writer tokens
-per turn. Mem0 and A-Mem are running on all 20 histories and are expected on Dec 2; Graphiti/Zep on full
-histories is K's run (K2, K3). With 20 questions the intervals are about ±15 points, so LongMemEval_M serves as a
-cost measurement and a sanity check, not as an accuracy comparison.
+LongMemEval_M (20 test questions, ~1M tokens per history; `docs/v/results/memsys_lme_m_20.md`):
+
+| evidence source | accuracy | vs dense [95% CI] | writer tokens / turn | build GPU-hours, 20 histories |
+|---|---|---|---|---|
+| dense retrieval | 70.0 | | 0 | embedding only |
+| All-Mem (8B writer) | 70.0 | +0.0 [−15, +15] | 119 | 2.4 |
+| Mem0 (8B writer) | 55.0 | −15.0 [−30, +0] | 9,540 | 167.7 |
+
+Mem0's bundles contain every gold session as often as dense's do (88% of questions), yet it answers three fewer
+questions, all of them multi-session or temporal. A-Mem has 11 of 20 histories built and finishes on Dec 3;
+Graphiti/Zep on full histories is K's run (K2, K3). With 20 questions the intervals are about ±15 points, so
+LongMemEval_M serves as a cost measurement and a sanity check, not as an accuracy comparison.
 
 ### Why simple retrieval is hard to beat: what limits accuracy
 
@@ -128,6 +137,6 @@ an open question we did not test.
 
 ## What is still open
 
-- Mem0 and A-Mem on LongMemEval_M (running, expected Dec 2), Graphiti/Zep on full histories (K).
+- A-Mem on LongMemEval_M (11 of 20 histories built, expected Dec 3), Graphiti/Zep on full histories (K).
 - K's own session-concentration signal through the cascade script (K5).
 - The 20-answer human spot check of the judge (V, Dec 2).

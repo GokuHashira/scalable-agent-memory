@@ -179,19 +179,29 @@ G's adapters (`scripts/run_{allmem,mem0,amem}_frozen.py`), one history per task,
 task's GPU. Install report in `docs/v/results/V4_install_report.md` (both Mem0 and A-Mem run against a local
 endpoint with no OpenAI-only code paths).
 
-All-Mem is finished on all 20 histories:
+All-Mem and Mem0 are finished on all 20 histories (full tables in `docs/v/results/memsys_lme_m_20.md`):
 
-| | accuracy | Δ vs dense | turn recall@20 | evidence tokens | writer LLM tokens per ingested turn |
-|---|---|---|---|---|---|
-| dense | 70.0 | | 0.814 | 1,395 | 0 |
-| All-Mem, paper setting (10 anchors) | 70.0 | +0.0 [−15, +15] | 0.784 | 934 | 119 |
-| All-Mem, 20 anchors | 65.0 | −5.0 [−15, +0] | 0.784 | 1,503 | 119 |
+| | accuracy | Δ vs dense | turn recall@20 | evidence tokens | writer LLM tokens per ingested turn | build GPU-hours, 20 histories |
+|---|---|---|---|---|---|---|
+| dense | 70.0 | | 0.814 | 1,395 | 0 | embedding only |
+| All-Mem, paper setting (10 anchors) | 70.0 | +0.0 [−15, +15] | 0.784 | 934 | 119 | 2.4 |
+| All-Mem, 20 anchors | 65.0 | −5.0 [−15, +0] | 0.784 | 1,503 | 119 | 2.4 |
+| Mem0 | 55.0 | −15.0 [−30, +0] | 0.794 | 632 | 9,540 | 167.7 |
 
-All-Mem made about 410 writer calls per history (0.08 per turn, 634K LLM tokens per history) and its
+All-Mem made about 410 writer calls per history (0.08 per turn, 577K LLM tokens per history) and its
 consolidation did very little: a handful of merges per history, almost no updates or splits. This matches G's
 LoCoMo runs, where All-Mem returned the same evidence set as dense retrieval for 95% of questions.
 
-Mem0 and A-Mem are still running (see the end).
+Mem0 calls the writer once per turn and spends 9,540 tokens each time: 46.3M writer tokens and about 8.4
+GPU-hours per history. It stores 2.3 memories per turn and embeds 12 texts per turn (searches plus writes).
+Its bundles hold every gold session as often as dense does (0.88 of questions) in less than half the tokens,
+and it still answers three fewer questions. The losses are in multi-session (2 of 5 against 4 of 5) and temporal
+reasoning (2 of 6 against 3 of 6), the two types that need several facts and their dates. That fits what the
+extraction step does: it rewrites each turn into short standalone facts, and cross-session detail and dates are
+what get dropped. With 20 questions the interval reaches zero, so this is a direction, not a result. It does
+agree with G's LoCoMo run with the same writer (−1.8 [−4.3, +0.8]).
+
+A-Mem is still running (see the end).
 
 ## Main-plan tables on Nexus (inputs to V6 and V7)
 
@@ -289,10 +299,10 @@ anything is ever asked. The alternative spends the same 8B model once per questi
   [−4.0, +10.0]). Too few questions to separate them.
 - Test split (LoCoMo 1,589): `rt_both` 65.3 vs dense 62.4, +2.9 [+0.7, +5.1]; against `rt_hybrid` (same
   packer, see below) it is +5.2 (65.3 vs 60.1).
-- Cost: All-Mem spends 634K writer tokens per LongMemEval_M history. That pays for about 189 questions of
-  read-time reranking against the same history. On LoCoMo, G measured 9,033 writer tokens per turn for Mem0 and
-  1,892 for A-Mem against 98 for All-Mem (`docs/final/memory_systems_results.md`), so their break-even will be
-  far higher. The LongMemEval_M numbers come when those runs finish.
+- Cost: at the LongMemEval rate of 3,456 read-time tokens per question (`rt_both`), the writer tokens of one
+  LongMemEval_M history pay for about 167 questions for All-Mem (577K tokens), about 13,400 for Mem0 (46.3M)
+  and about 4,300 for A-Mem (15.0M, from the 11 histories finished so far). Each history gets one question.
+  On LongMemEval_M-20 itself `rt_both` does not help either (55.0 vs 70.0 for dense, 20 questions).
 
 Mean LLM tokens per question (`readtime_cost.json`; `rt_both` includes the expansion call):
 
@@ -494,6 +504,8 @@ A defense for conversational memory has to keep cross-session reasoning.
 
 - Hybrid, bounded traversal, one-hop and summary-first never beat dense significantly on LongMemEval_S.
 - All-Mem ties dense on LongMemEval_M-20 (70.0 vs 70.0) and its consolidation rarely fires.
+- Mem0 on LongMemEval_M-20 is 15 points under dense (55.0, interval [−30, +0]) at 9,540 writer tokens per turn
+  and 168 GPU-hours of writing, with the same gold-session coverage as dense.
 - Query expansion (`rt_expand`) does not help on either dataset.
 - The listwise rerank raises hit@5 a lot but accuracy only a little; better ranking inside a bundle that already
   holds the evidence does not fix the reader.
@@ -532,9 +544,9 @@ A defense for conversational memory has to keep cross-session reasoning.
 
 ## Still running (not reported above)
 
-- Mem0 and A-Mem on all 20 LongMemEval_M histories (V8). As of Dec 1, 21:30: Mem0 has 1 of 20 histories done,
-  A-Mem 0 of 20. Mem0 takes ~8 h per history on an A5000 and A-Mem ~16 h, because every turn needs one or two
-  sequential writer calls. Expected: Mem0 by the morning of Dec 2, A-Mem by the afternoon of Dec 2, later for any
-  history that gets pre-empted. Whatever lands after Dec 2 evening goes in the report, not the slides.
+- A-Mem on the 20 LongMemEval_M histories (V8). As of Dec 2, 11:40: 11 of 20 histories are built. A-Mem takes
+  ~16 h per history because every turn needs two sequential writer calls, and five histories were pre-empted
+  and restarted from zero. The last ones should finish around 02:00 on Dec 3; scoring runs automatically after.
+  An interim score on the 11 finished histories (`amem_p11-lme_m_20`, `amem_direct_p11-lme_m_20`) is queued.
 
 These will be added here when they finish.
