@@ -1,0 +1,16 @@
+{
+  "source": "/fs/nexus-projects/megascenesdata/mem27_v/data/lme_m",
+  "split": "test",
+  "n": 20,
+  "seed": 0,
+  "histories": 20,
+  "turns": 106449,
+  "per_type": {
+    "knowledge-update": 3,
+    "multi-session": 5,
+    "single-session-assistant": 2,
+    "single-session-preference": 1,
+    "single-session-user": 3,
+    "temporal-reasoning": 6
+  }
+}
