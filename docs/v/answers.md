@@ -1,7 +1,7 @@
 # Reply to Gokul's review of the Dec 2 push (Dec 2, 2026, night)
 
-Thanks for going through all of it. I took every one of the 17 requests. Everything below is on `vgdev`
-(two commits tonight). I also merged `origin/main` into `vgdev` first, so the report now reads your latest
+Thanks for going through all of it. I took every one of the 17 requests. Everything below is on `vgdev`, and the
+Overleaf copy of `main.tex` is updated to match it byte for byte. I also merged `origin/main` into `vgdev` first, so the report now reads your latest
 `docs/final/` (32B writers, A-Mem direct hits, latency, 1M stream).
 
 Files changed: `report/main.tex`, `src/mem27/eval/reader.py`, `tests/test_reader_utils.py`,
@@ -65,8 +65,8 @@ summaries" for lazy refresh.
 
 **10. Break-even rates.** Both rates are stated now: 2,300 tokens per question for LoCoMo, and "at the LongMemEval rate
 of 3,456 read-time tokens per question" for M. I kept 3,456 for M because that is what `rt_both` actually spent per
-LongMemEval question (`readtime_cost.json`); the 2,300 in the Table 4 caption is the LoCoMo figure, so I changed
-nothing there. "199" is now "about 199" (1,986 / 10, all questions).
+LongMemEval question (`readtime_cost.json`). The Table 4 caption now gives both: about 2,300 per LoCoMo question
+and 3,456 per LongMemEval question. "199" is now "about 199" (1,986 / 10, all questions).
 
 **11. Routing details.** "all 500" → "the 376 LongMemEval_M test questions with gold turns". Latency now gives your
 numbers only: 17.4–17.5 ms dense and 0.9–1.9 ms BM25 at the median, warm, one cluster, so 20% skipping saves about
