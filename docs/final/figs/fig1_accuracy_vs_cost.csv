@@ -1,0 +1,13 @@
+run,system,variant,writer,accuracy,ci95_half_width,n_questions,llm_tokens_per_ingested_turn
+dense-locomo-seed0-warm,Retrieval only,dense,none,62.68,2.38,1589,0.0
+hybrid-locomo-seed0-warm,Retrieval only,hybrid,none,61.49,2.39,1589,0.0
+bm25-locomo-seed0-warm,Retrieval only,BM25,none,54.19,2.45,1589,0.0
+allmem_k20-locomo,All-Mem,same budget,Qwen3-8B,63.56,2.37,1589,98.0
+allmem_k20-gptoss20b-locomo,All-Mem,same budget,gpt-oss-20b,62.3,2.38,1589,115.7
+allmem_k20-qwen32b-locomo,All-Mem,same budget,Qwen3-32B,62.74,2.38,1589,102.0
+mem0-locomo,Mem0,,Qwen3-8B,60.92,2.4,1589,9032.9
+mem0-gptoss20b-locomo,Mem0,,gpt-oss-20b,60.92,2.4,1589,8865.1
+mem0-qwen32b-locomo,Mem0,,Qwen3-32B,64.57,2.35,1589,9112.3
+amem_direct-v2-locomo,A-Mem,direct hits,Qwen3-8B,56.45,2.44,1589,1878.0
+amem_direct-gptoss20b-locomo,A-Mem,direct hits,gpt-oss-20b,53.56,2.45,1589,2065.6
+amem_direct-qwen32b-locomo,A-Mem,direct hits,Qwen3-32B,52.3,2.46,1589,2675.8

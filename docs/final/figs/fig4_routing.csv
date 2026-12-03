@@ -1,0 +1,27 @@
+dataset,point,skip_rate_pct,turn_recall_at_20
+lme_s,AgentIR threshold (0.10),53.2,0.8741
+lme_s,oracle,71.3,0.9649
+lme_s,curve,0.0,0.9525
+lme_s,curve,10.1,0.9485
+lme_s,curve,19.9,0.9379
+lme_s,curve,30.1,0.9264
+lme_s,curve,39.9,0.9089
+lme_s,curve,50.0,0.8825
+lme_s,curve,60.1,0.8663
+lme_s,curve,69.9,0.8477
+lme_s,curve,80.1,0.8229
+lme_s,curve,89.9,0.7937
+lme_s,curve,100.0,0.7618
+locomo,AgentIR threshold (0.10),59.1,0.6506
+locomo,oracle,70.7,0.8076
+locomo,curve,0.0,0.7457
+locomo,curve,10.0,0.7329
+locomo,curve,20.0,0.7251
+locomo,curve,30.0,0.7134
+locomo,curve,40.0,0.6929
+locomo,curve,50.0,0.6698
+locomo,curve,60.0,0.6483
+locomo,curve,70.0,0.6298
+locomo,curve,80.0,0.6179
+locomo,curve,90.0,0.6009
+locomo,curve,100.0,0.5825

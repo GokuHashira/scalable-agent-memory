@@ -42,7 +42,7 @@ def main(argv: list[str] | None = None) -> list[str]:
     parser.add_argument("--out", required=True)
     args = parser.parse_args(argv)
     source, out = Path(args.dataset), Path(args.out)
-    questions = [json.loads(line) for line in (source / "questions.jsonl").read_text().splitlines() if line.strip()]
+    questions = [json.loads(line) for line in (source / "questions.jsonl").read_text(encoding="utf-8").split("\n") if line.strip()]
     pool = [q for q in questions if q.get("split") == args.split]
     ids = set(stratified_ids(pool, args.n, args.seed))
     kept = [q for q in questions if q["question_id"] in ids]

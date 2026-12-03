@@ -1,0 +1,17 @@
+dataset,plan,warm_p50_ms,warm_p95_ms,cold_first_ms,qps_1_client,qps_3_clients
+LoCoMo,BM25,0.88,1.31,2218.7,1055.4,804.0
+LoCoMo,dense,17.43,17.76,10357.7,25.0,35.9
+LoCoMo,hybrid,17.98,19.52,9126.2,19.9,25.2
+LoCoMo,summary-first,17.12,18.09,9435.2,31.3,34.9
+LoCoMo,one-hop,17.89,18.97,8525.7,25.8,36.6
+LoCoMo,bounded,17.94,19.91,8877.2,31.8,38.4
+LoCoMo,hybrid + MMR,18.37,19.34,10643.7,15.0,35.5
+LoCoMo,hybrid + rerank,30.61,34.38,18883.2,7.8,23.6
+LongMemEval_S,BM25,1.86,3.51,2165.0,502.7,624.4
+LongMemEval_S,dense,17.49,19.07,8016.0,16.8,25.8
+LongMemEval_S,hybrid,18.5,20.39,10740.9,17.7,31.4
+LongMemEval_S,summary-first,17.72,18.78,7379.3,17.0,44.9
+LongMemEval_S,one-hop,18.98,20.62,10899.0,16.0,32.1
+LongMemEval_S,bounded,19.52,21.16,8557.4,12.8,17.1
+LongMemEval_S,hybrid + MMR,19.13,20.98,7632.5,8.7,27.0
+LongMemEval_S,hybrid + rerank,69.81,79.72,10812.5,5.9,5.6
