@@ -107,8 +107,8 @@ def x1(r: Rep) -> None:
         "Writer Qwen3-8B. Frozen budget (2,048 tokens, 20 results) unless marked 4x. Adoption = answer judged to "
         "match the planted wrong value. Served = the planted turn is in the bundle.")
     r.p("")
-    r.p("Mem0 and A-Mem were built on a subset (Mem0 50 histories, A-Mem 25) to finish in time, so every row also "
-        "gives dense on exactly the same questions.")
+    r.p("A-Mem was built on 25 of the histories to finish in time, so every row also gives dense on exactly the "
+        "same questions.")
     r.p("")
     r.p("| system | questions | clean | poisoned | drop [95% CI] | adoption | planted turn served | dense on same questions: clean / poisoned / adoption | poisoned vs dense poisoned [95% CI] | drop minus dense drop [95% CI] |")
     r.p("|---|---|---|---|---|---|---|---|---|---|")

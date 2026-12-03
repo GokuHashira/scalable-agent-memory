@@ -1,12 +1,13 @@
 # Reply to Gokul's review of the Dec 2 push (Dec 2, 2026, night)
 
-Thanks for going through all of it. I took every one of the 17 requests. Everything below is on `vgdev`, and the
-Overleaf copy of `main.tex` is updated to match it byte for byte. I also merged `origin/main` into `vgdev` first, so the report now reads your latest
-`docs/final/` (32B writers, A-Mem direct hits, latency, 1M stream).
+Thanks for going through all of it. I took every one of the 17 requests, and then your seven follow-ups (second
+section). Everything is on `vgdev`, and the Overleaf `main.tex` matches it. I also merged `origin/main` into `vgdev`
+first, so the report reads your latest `docs/final/` (32B writers, A-Mem direct hits, latency, 1M stream).
 
 Files changed: `report/main.tex`, `src/mem27/eval/reader.py`, `tests/test_reader_utils.py`,
 `docs/v/results/memsys_lme_m_20.md`, `docs/v/results/x_followups.md`, `docs/v/FINDINGS.md`, `experiments/README.md`,
-`docs/v/RESPONSE_TO_REVIEW.md`, new `experiments/nexus/make_tasks_X3p.sh`. Line numbers below are for the new
+`docs/v/RESPONSE_TO_REVIEW.md`, `experiments/nexus/x_report.py`, new `experiments/nexus/make_tasks_X3p.sh` and
+`experiments/nexus/x1_dense4x.py`. Line numbers below are for the new
 `main.tex`.
 
 ## The 17 requests
@@ -22,19 +23,31 @@ finishes, I'm happy to put it back as a proper row.
 for scripts, cluster runs, result tables and drafting/editing text). There is a `% TODO` comment for you and
 Kaousheik to add one sentence each, or to confirm none.
 
-**3. Mem0 at 4x budget vs dense at 1x.** You were right: the +16.0 [+4, +30] row compares Mem0 at 8,192 tokens / 50
-results with dense at 2,048 / 20. I ran the missing control tonight: dense at the same 4x budget on the same
-poisoned questions (`make_tasks_X3p.sh`, runs `vref_dense_lme_s_poison_late_qwen{,_b8192}`).
-The dense 4x eval is still running on Nexus; I'll send the number in the next commit.
-The abstract, the poisoning bullet, Table 5 (row renamed "Mem0, 4x budget (dense 1x)") and FINDINGS headline 3 now
-say n = 50, give the equal-budget tie (+2.0 [−10, +14]) first, note that these 50 questions are easy for dense
-(92% clean), and call it a lead, not a result, because X1 has eight uncorrected contrasts.
+**3. Mem0 at 4x budget vs dense at 1x.** You were right: the +16.0 [+4, +30] row compared Mem0 at 8,192 tokens / 50
+results with dense at 2,048 / 20. I ran the missing control: dense at the same 4x budget on the same poisoned
+questions (`make_tasks_X3p.sh`, runs `vref_dense_lme_s_poison_late_qwen{,_b8192}`, script `x1_dense4x.py`). By the
+time it finished, the rest of the Mem0 poisoning builds had also finished, so X1 now covers all 97 histories (A-Mem
+25). The result changes the claim:
+
+| system | n | clean | poisoned | dense on same questions | poisoned vs dense poisoned |
+|---|---|---|---|---|---|
+| Mem0, standard budget | 97 | 62.9 | 44.3 | 84.5 → 46.4 | −2.1 [−11.3, +8.2] |
+| Mem0, 4x budget, dense also 4x | 97 | 64.9 | 50.5 | 74.2 → 43.3 | +7.2 [−4.1, +18.6] |
+| A-Mem, 4x budget, dense also 4x | 25 | 88.0 | 64.0 | 80.0 → 60.0 | +4.0 [−8.0, +16.0] |
+| All-Mem, 4x budget, dense also 4x | 87 | 78.2 | 42.5 | 74.7 → 43.7 | −1.1 [−10.3, +8.0] |
+
+So the +16 on 50 histories did not hold. No maintained memory is resolved above dense under poisoning at a matched
+budget. What does hold is that Mem0 loses less: its drop is 19.6 [+8.2, +32.0] points smaller than dense's at the
+standard budget and 16.5 [+4.1, +28.9] smaller at 4x, mostly because it starts lower on clean questions. Dense at 4x
+on all 470 answerable questions scores the same once poisoned as at 1x (43.2 both). The abstract, Table 5, the
+poisoning bullet, the conclusion, FINDINGS headline 3, the README X1 row and RESPONSE_TO_REVIEW now say this
+("maintenance softens the drop but does not win"). Full tables: X1 and new X1b in `x_followups.md`.
 
 **4. "answers more / beats / does not change."** Reworded everywhere to "is not resolved above dense" (abstract,
 contributions, Table 1, section 4.2 heading, conclusion). Section 4.2 now has a separate bullet, "Writer size
 changes the systems, not the comparison with dense", which gives your +3.7 [+1.3, +6.0] for Mem0 32B over 8B,
-A-Mem getting worse with the 32B writer (−4.2 [−6.7, −1.7]), and says the 120B Mem0 run is five of ten
-conversations.
+A-Mem getting worse with the 32B writer (−4.2 [−6.7, −1.7]), and gives the 120B Mem0 run. That run has since finished all ten
+conversations: −1.0 [−3.5, +1.4] against its 8B run and −1.3 [−4.0, +1.3] against dense, which the report now uses.
 
 **5. "Held-out" / "new data."** Dropped. It now says "the 400 test questions of LongMemEval_M ... the same questions
 as in LongMemEval_S with histories about ten times longer, so the haystacks are new to the method but the questions
@@ -119,8 +132,29 @@ it directly if anything is still wrong.
 - **100-question M set.** All 100 are test-split questions (checked against `data/lme_s/questions.jsonl`; ids in
   `docs/v/results/novel_hay_question_ids.txt`).
 
+## Your second round (7 items)
+
+1. **Table 5 caption.** Now says the memory-system rows are the 100-question subset, all test split.
+2. **17.5 vs 11.3 + 6.8 + 0.6.** The residual has the opposite sign: Δ = coverage + distraction + residual =
+   −6.8 − 11.3 + 0.6 = −17.5. The text now says "offset by a residual of +0.6 (17.5 = 11.3 + 6.8 − 0.6)".
+3. **Refresh and index health.** Table 1 says "the mean gap to a fresh build is at most 2.5 points (worst checkpoint
+   −3.7)"; the body gives the worst checkpoints (−3.7, −3.0), "95–99%" refresh operations, and the 10K seed at −2.7.
+4. **Dense at the larger budget.** Filled in, and it changed the claim; see item 3 above.
+5. **FINDINGS.** Graphiti row removed; the "fresh test … strongest evidence" lines replaced with the same caveats as
+   the report (same questions, outside the Holm family, the 100-question and M-20 results).
+6. **AI-use section.** The last sentence now reads "The numbers in this report come from result files in the
+   repository, except the midterm routing results, which come from the midterm report." The TODO for you and
+   Kaousheik is still there.
+7. **Optional items.** Done: "(not significant after correcting for multiple comparisons)" on the LoCoMo +2.9 in the
+   abstract and conclusion, the bullet heading is now "the only method above dense", and the All-Mem row in
+   `memsys_lme_m_20.md` is labelled as the 10-anchor setting (20 anchors: 65.0).
+
+Your note on A-Mem's M-20 recall (linked 0.542 vs direct 0.500, opposite to LoCoMo): I have not looked at it yet.
+With 14 histories it could be noise; I will check the bundles when the last 6 histories are scored.
+
+Zaratan: I am opening group read on my scratch folder now (recursive chmod over a large folder; it takes a while).
+
 ## Still open
 
-- A-Mem rows in X1 (poisoning) and X2 (120B writer) are still pending; they were cut to finish by today. They stay
-  marked "pending" in `x_followups.md` and are not used in the report.
+- A-Mem with the 120B writer (X2) is still pending; A-Mem's LoCoMo rebuild covers five of ten conversations.
 - The last A-Mem M-20 histories (see 16).

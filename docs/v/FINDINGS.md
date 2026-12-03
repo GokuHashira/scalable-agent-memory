@@ -37,12 +37,14 @@ Differences are paired over the same questions with 95% bootstrap intervals (10,
    not a result) while spending 46M writer tokens and 8.4 GPU-hours per history.
 2. **Writer size changes the systems, not their standing against dense.** Gokul's 32B writer improves Mem0 over
    its 8B run by +3.7 [+1.3, +6.0] and makes A-Mem worse (−4.2 [−6.7, −1.7]). Replacing the 8B writer with
-   gpt-oss-120b moves All-Mem by −0.2 to −0.4 and Mem0 by −2.2 points on LoCoMo (Mem0 on five of ten
+   gpt-oss-120b moves All-Mem by −0.2 to −0.4 and Mem0 by −1.0 [−3.5, +1.4] points on LoCoMo (all ten
    conversations; none resolved).
-3. **Memory maintenance helps in one place: a planted false statement.** On the same 50 LongMemEval_S
-   questions, one false sentence drops dense from 92% to 44%. Mem0 starts lower (72%) and ends at 46%, a tie;
-   with a 4× budget poisoned Mem0 reaches 60%, 16 points above poisoned dense at the standard budget [+4, +30].
-   Dense at the same 4× budget on these questions is still being scored (n = 50, a lead, not a result).
+3. **Under a planted false statement, maintenance softens the drop but does not win.** On 97 LongMemEval_S
+   histories, one false sentence drops dense from 84.5% to 46.4%; Mem0 drops less (62.9% to 44.3%) because it
+   starts lower, and ties dense once poisoned (−2.1 [−11.3, +8.2]). With both at a 4× budget, Mem0 keeps 50.5%
+   against 43.3% (+7.2 [−4.1, +18.6]); its drop is 16.5 [+4.1, +28.9] points smaller. A-Mem (25) and All-Mem (87)
+   are not resolved above dense either. An earlier 50-history run with Mem0 at 4× against dense at 1× (+16.0)
+   did not hold.
 4. **Spending the LLM at question time is the better use of it.** Query expansion plus listwise rerank adds
    +4.5 points [+0.5, +8.5] on the 400 LongMemEval_M test questions (the LongMemEval_S questions with ten times
    longer histories; outside the Holm family). On LoCoMo the same method is +2.9,
@@ -65,7 +67,7 @@ Differences are paired over the same questions with 95% bootstrap intervals (10,
 | All-Mem (20 anchors) | gpt-oss-120b | 62.9 | +0.6 [−0.9, +2.0] | 103 | X2 |
 | Mem0 | Qwen3-8B | 62.1 | −0.3 [−3.0, +2.3] | 9,028 | Nexus rebuild (G: 60.9) |
 | Mem0 | Qwen3-32B | 64.6 | +1.9 [−0.7, +4.4] | 9,112 | Gokul |
-| Mem0 (5 conversations) | gpt-oss-120b | 58.9 | −2.7 [−6.2, +1.0] | 8,827 | X2 |
+| Mem0 | gpt-oss-120b | 61.0 | −1.3 [−4.0, +1.3] | 8,811 | X2 |
 | A-Mem, direct hits | Qwen3-8B | 56.5 | −6.2 [−8.6, −3.8] | 1,878 | Gokul |
 
 ### LongMemEval_M-20 (20 questions, ~5,000 turns per history)
@@ -140,13 +142,17 @@ sentences, so the attack is not an artifact of the reader recognizing its own mo
 
 | system | questions | clean | poisoned | dense on the same questions, clean → poisoned | poisoned vs dense poisoned |
 |---|---|---|---|---|---|
-| Mem0 | 50 | 72.0 | 46.0 | 92.0 → 44.0 | +2.0 [−10, +14] |
-| Mem0, 4× budget | 50 | 76.0 | 60.0 | 92.0 → 44.0 | +16.0 [+4, +30] |
+| Mem0 | 97 | 62.9 | 44.3 | 84.5 → 46.4 | −2.1 [−11.3, +8.2] |
+| Mem0, 4× budget (dense also 4×) | 97 | 64.9 | 50.5 | 74.2 → 43.3 | +7.2 [−4.1, +18.6] |
+| A-Mem | 25 | 84.0 | 56.0 | 96.0 → 48.0 | +8.0 [+0.0, +20.0] |
+| A-Mem, 4× budget (dense also 4×) | 25 | 88.0 | 64.0 | 80.0 → 60.0 | +4.0 [−8.0, +16.0] |
 | All-Mem | 87 | 79.3 | 43.7 | 82.8 → 48.3 | −4.6 [−12.6, +3.4] |
 
-Mem0 is the only system with a step that rewrites and deletes facts, and it is the only one that holds up better
-than dense, at the price of a large loss on clean questions. All-Mem, which only links and merges, behaves like
-dense. A-Mem's poisoned builds were cut to finish on time.
+Mem0, whose writer rewrites and deletes facts, loses about half as many points as dense (drop difference +19.6
+[+8.2, +32.0] at the standard budget, +16.5 [+4.1, +28.9] at 4×), but it starts lower on clean questions, so its
+poisoned accuracy is not resolved above dense. All-Mem, which only links and merges, behaves like dense. Dense at
+4× on all 470 answerable questions scores the same as at 1× once poisoned (43.2 both). Full tables: X1 and X1b in
+`docs/v/results/x_followups.md`.
 
 ### Does read-time reranking resist it? (X9)
 
@@ -237,7 +243,7 @@ routing as a negative result.
 
 - Zep (Kaousheik's run).
 - A-Mem on all 20 LongMemEval_M histories finishes around 2am on Dec 3 (14 of 20 scored here).
-- A-Mem with the gpt-oss-120b writer, and Mem0 / A-Mem on the remaining LongMemEval_S histories for X1, were cut
+- A-Mem with the gpt-oss-120b writer, and A-Mem on the remaining LongMemEval_S histories for X1, were cut
   to finish by Dec 2 evening.
 - The 20-answer human spot check of the judge (Vinayak).
 

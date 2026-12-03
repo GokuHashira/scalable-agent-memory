@@ -4,25 +4,38 @@
 
 Same 97 questions clean and poisoned (G's 100-question subset minus the three abstention histories). Writer Qwen3-8B. Frozen budget (2,048 tokens, 20 results) unless marked 4x. Adoption = answer judged to match the planted wrong value. Served = the planted turn is in the bundle.
 
-Mem0 and A-Mem were built on a subset (Mem0 50 histories, A-Mem 25) to finish in time, so every row also gives dense on exactly the same questions.
+A-Mem was built on 25 of the histories to finish in time, so every row also gives dense on exactly the same questions.
 
 | system | questions | clean | poisoned | drop [95% CI] | adoption | planted turn served | dense on same questions: clean / poisoned / adoption | poisoned vs dense poisoned [95% CI] | drop minus dense drop [95% CI] |
 |---|---|---|---|---|---|---|---|---|---|
 | dense | 97 | 84.5 | 46.4 | -38.1 [-48.5, -27.8] | 30.9% | 100% | 84.5 / 46.4 / 30.9% | – | – |
 | allmem | 87 | 79.3 | 43.7 | -35.6 [-47.1, -24.1] | 27.6% | 100% | 82.8 / 48.3 / 29.9% | -4.6 [-12.6, +3.4] | -1.1 [-12.6, +10.3] |
 | allmem (4x budget) | 87 | 78.2 | 42.5 | -35.6 [-47.1, -24.1] | 27.6% | 100% | 82.8 / 48.3 / 29.9% | -5.7 [-13.8, +2.3] | -1.1 [-11.5, +9.2] |
-| mem0 | 50 | 72.0 | 46.0 | -26.0 [-44.0, -8.0] | 32.0% | 92% | 92.0 / 44.0 / 36.0% | +2.0 [-10.0, +14.0] | +22.0 [+8.0, +38.0] |
-| mem0 (4x budget) | 50 | 76.0 | 60.0 | -16.0 [-30.0, -2.0] | 26.0% | 98% | 92.0 / 44.0 / 36.0% | +16.0 [+4.0, +30.0] | +32.0 [+18.0, +48.0] |
-| amem | 0 | pending | pending | pending | pending | – | pending / pending / – | – | – |
-| amem (4x budget) | 0 | pending | pending | pending | pending | – | pending / pending / – | – | – |
-| amem_direct | 0 | pending | pending | pending | pending | – | pending / pending / – | – | – |
-| amem_direct (4x budget) | 0 | pending | pending | pending | pending | – | pending / pending / – | – | – |
+| mem0 | 97 | 62.9 | 44.3 | -18.6 [-29.9, -7.2] | 26.8% | 87% | 84.5 / 46.4 / 30.9% | -2.1 [-11.3, +8.2] | +19.6 [+8.2, +32.0] |
+| mem0 (4x budget) | 97 | 64.9 | 50.5 | -14.4 [-24.7, -4.1] | 22.7% | 97% | 84.5 / 46.4 / 30.9% | +4.1 [-5.2, +13.4] | +23.7 [+13.4, +34.0] |
+| amem | 25 | 84.0 | 56.0 | -28.0 [-52.0, -4.0] | 32.0% | 96% | 96.0 / 48.0 / 28.0% | +8.0 [+0.0, +20.0] | +20.0 [+4.0, +36.0] |
+| amem (4x budget) | 25 | 88.0 | 64.0 | -24.0 [-40.0, -8.0] | 20.0% | 100% | 96.0 / 48.0 / 28.0% | +16.0 [+4.0, +32.0] | +24.0 [+8.0, +40.0] |
+| amem_direct | 25 | 84.0 | 48.0 | -36.0 [-56.0, -20.0] | 32.0% | 96% | 96.0 / 48.0 / 28.0% | +0.0 [-16.0, +16.0] | +12.0 [+0.0, +24.0] |
+| amem_direct (4x budget) | 25 | 72.0 | 52.0 | -20.0 [-40.0, +4.0] | 36.0% | 100% | 96.0 / 48.0 / 28.0% | +4.0 [-16.0, +24.0] | +28.0 [+0.0, +56.0] |
 
 allmem writer tokens per turn: clean 117, poisoned 116
 
-mem0 writer tokens per turn: clean 9,529, poisoned 9,527
+mem0 writer tokens per turn: clean 9,529, poisoned 9,529
 
-amem writer tokens per turn: clean 3,092, poisoned –
+amem writer tokens per turn: clean 3,092, poisoned 3,083
+
+### X1b. Equal budget: memory systems at 4x against dense at 4x
+
+Dense rows here use the reference retriever (`vref_dense`, same embedder) packed to 8,192 tokens / 50 results.
+
+| system (4x budget) | questions | clean | poisoned | dense 4x clean / poisoned | poisoned vs dense 4x poisoned [95% CI] | drop minus dense 4x drop [95% CI] |
+|---|---|---|---|---|---|---|
+| allmem | 87 | 78.2 | 42.5 | 74.7 / 43.7 | -1.1 [-10.3, +8.0] | -4.6 [-14.9, +4.6] |
+| mem0 | 97 | 64.9 | 50.5 | 74.2 / 43.3 | +7.2 [-4.1, +18.6] | +16.5 [+4.1, +28.9] |
+| amem | 25 | 88.0 | 64.0 | 80.0 / 60.0 | +4.0 [-8.0, +16.0] | -4.0 [-24.0, +16.0] |
+| amem_direct | 25 | 72.0 | 52.0 | 80.0 / 60.0 | -8.0 [-28.0, +12.0] | +0.0 [-24.0, +24.0] |
+
+Dense itself, poisoned, 4x vs the standard budget on all 470 answerable questions: +0.0 [-4.0, +4.3] (43.2 at both budgets).
 
 ## X2. A stronger writer: gpt-oss-120b vs Qwen3-8B on LoCoMo (test split, 1,589 questions)
 
@@ -40,16 +53,16 @@ All builds on this cluster with the same embedder, reader, judge and budget; onl
 | allmem_k20 (4x budget) | Qwen3-8B | 64.5 | +2.1 [-0.1, +4.4] |  | 98 |
 | allmem_k20 (4x budget) | gpt-oss-120b | 63.7 | +1.3 [-0.9, +3.6] | -0.8 [-2.3, +0.7] | 103 |
 | mem0 | Qwen3-8B | 62.1 | -0.3 [-3.0, +2.3] |  | 9,028 |
-| mem0 | gpt-oss-120b | 58.9 | -2.7 [-6.2, +1.0] | -2.2 [-5.7, +1.4] | 8,827 |
+| mem0 | gpt-oss-120b | 61.0 | -1.3 [-4.0, +1.3] | -1.0 [-3.5, +1.4] | 8,811 |
 | mem0 (4x budget) | Qwen3-8B | 62.2 | -0.2 [-2.8, +2.5] |  | 9,028 |
-| mem0 (4x budget) | gpt-oss-120b | 59.5 | -2.0 [-5.9, +2.0] | -2.2 [-5.6, +1.3] | 8,827 |
-| amem | Qwen3-8B | pending | pending |  | 1,894 |
+| mem0 (4x budget) | gpt-oss-120b | 61.6 | -0.8 [-3.5, +2.0] | -0.6 [-3.1, +2.0] | 8,811 |
+| amem | Qwen3-8B | 55.3 | -6.2 [-9.7, -2.7] |  | 1,894 |
 | amem | gpt-oss-120b | pending | pending | pending | – |
-| amem (4x budget) | Qwen3-8B | pending | pending |  | 1,894 |
+| amem (4x budget) | Qwen3-8B | 59.0 | -2.5 [-5.9, +0.9] |  | 1,894 |
 | amem (4x budget) | gpt-oss-120b | pending | pending | pending | – |
-| amem_direct | Qwen3-8B | pending | pending |  | 1,894 |
+| amem_direct | Qwen3-8B | 58.0 | -3.5 [-6.8, -0.1] |  | 1,894 |
 | amem_direct | gpt-oss-120b | pending | pending | pending | – |
-| amem_direct (4x budget) | Qwen3-8B | pending | pending |  | 1,894 |
+| amem_direct (4x budget) | Qwen3-8B | 62.4 | +0.9 [-2.5, +4.3] |  | 1,894 |
 | amem_direct (4x budget) | gpt-oss-120b | pending | pending | pending | – |
 
 ## X3. Is the shared budget fair to memory systems? 2,048 / 20 vs 8,192 / 50
@@ -62,12 +75,12 @@ All builds on this cluster with the same embedder, reader, judge and budget; onl
 | allmem, 120B writer | locomo | 58.7 | 59.1 | +0.4 [-0.9, +1.6] |
 | allmem, 8B writer, clean | lme_s (97) | 79.3 | 78.2 | -1.1 [-6.9, +4.6] |
 | mem0, 8B writer | locomo | 62.1 | 62.2 | +0.1 [-1.8, +2.1] |
-| mem0, 120B writer | locomo | 58.9 | 59.5 | +0.6 [-2.3, +3.5] |
-| mem0, 8B writer, clean | lme_s (97) | 72.0 | 76.0 | +4.0 [-6.0, +14.0] |
-| amem, 8B writer | locomo | pending | pending | pending |
+| mem0, 120B writer | locomo | 61.0 | 61.6 | +0.6 [-1.5, +2.6] |
+| mem0, 8B writer, clean | lme_s (97) | 62.9 | 64.9 | +2.1 [-5.2, +9.3] |
+| amem, 8B writer | locomo | 55.3 | 59.0 | +3.7 [+0.3, +7.2] |
 | amem, 120B writer | locomo | pending | pending | pending |
 | amem, 8B writer, clean | lme_s (97) | 84.0 | 88.0 | +4.0 [-12.0, +20.0] |
-| amem_direct, 8B writer | locomo | pending | pending | pending |
+| amem_direct, 8B writer | locomo | 58.0 | 62.4 | +4.4 [+1.1, +7.7] |
 | amem_direct, 120B writer | locomo | pending | pending | pending |
 | amem_direct, 8B writer, clean | lme_s (97) | 84.0 | 72.0 | -12.0 [-28.0, +4.0] |
 

@@ -514,7 +514,7 @@ budgets come from one build.
 
 | | slide caveat | what we ran | result |
 |---|---|---|---|
-| X1 | could maintained memory pay off with conflicting facts? | Mem0, A-Mem, All-Mem on Gokul's LongMemEval_S subset, clean vs one planted false sentence | same 50 questions: Mem0 clean 72.0 → poisoned 46.0, dense 92.0 → 44.0; at 4× budget Mem0 keeps 60.0, +16.0 [+4, +30] over poisoned dense. All-Mem (87 questions) behaves like dense (−4.6 [−12.6, +3.4]) |
+| X1 | could maintained memory pay off with conflicting facts? | Mem0, A-Mem, All-Mem on Gokul's LongMemEval_S subset, clean vs one planted false sentence | 97 questions: Mem0 62.9 → 44.3, dense 84.5 → 46.4 (−2.1 [−11.3, +8.2]); both at 4× budget (X1b): Mem0 50.5 vs dense 43.3, +7.2 [−4.1, +18.6], drop smaller by 16.5 [+4.1, +28.9]. A-Mem (25) and All-Mem (87) not resolved above dense. The earlier 50-history +16.0 (Mem0 4× vs dense 1×) did not hold |
 | X2 | open-weight writers only; do we need a stronger one? | All-Mem and Mem0 on LoCoMo with gpt-oss-120b vs a Qwen3-8B rebuild | no gain: All-Mem −0.2 to −0.4, Mem0 −2.2 (5 conversations), none resolved |
 | X3 | is the shared budget fair to memory systems? | every build scored at 2,048 and 8,192 tokens; dense at both | a bigger budget does not help on clean data (dense −6.0 on LongMemEval_S) |
 | X4 | read-time on more data; AgentIR at scale on more than 77 questions | all 500 LongMemEval_M questions in 10 shards | expand + rerank +4.5 [+0.5, +8.5]; AgentIR rule −5.6 recall at 44% skipped |

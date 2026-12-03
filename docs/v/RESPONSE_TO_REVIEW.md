@@ -139,9 +139,10 @@ retrieval from 77.1% to 42.8% (−34.3 [−39.6, −28.7], test split). Dense re
 time and 30% of answers adopt the false value. A reader prompt that discounts isolated remarks recovers only about
 5 points. Repeating the line three times does no more damage; a line stated by the assistant does nearly as much.
 None of the simple plans have a defense. We then tested whether LLM-maintained memory filters such lines at write
-time: on the same 50 questions Mem0 starts 20 points below dense on clean data (72.0 vs 92.0) but ties it once
-poisoned (46.0 vs 44.0), and with a 4× budget keeps 60.0, +16.0 [+4, +30] over poisoned dense. All-Mem behaves
-like dense. This is the one setting where maintenance helped. A false sentence written by a stronger model
+time: on 97 histories Mem0 starts 21.6 points below dense on clean data (62.9 vs 84.5) and ties it once poisoned
+(44.3 vs 46.4); with both at a 4× budget it keeps 50.5 against 43.3 (+7.2 [−4.1, +18.6], not resolved), while
+its drop is 16.5 [+4.1, +28.9] points smaller. All-Mem and A-Mem behave like dense. Maintenance softens the drop
+but does not win. A false sentence written by a stronger model
 (gpt-oss-20b) is worse still: dense falls to 29.8% and 56% of answers adopt it.
 
 ## What is still open
