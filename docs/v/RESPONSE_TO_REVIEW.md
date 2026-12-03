@@ -99,7 +99,7 @@ LoCoMo, 1,589 test questions (memory-system rows from Gokul's runs; read-time ro
   turns), the cost of about 2,300 expand-and-rerank questions; LoCoMo asks 199 per conversation. A-Mem's break-even
   is about 480 questions. All-Mem is cheap (about 25 questions' worth) but adds no accuracy. On LongMemEval_M,
   where each ~5,000-turn history gets one question, the gap is far larger. Measured writer tokens per history
-  are 577K for All-Mem, 46.3M for Mem0 and 15.0M for A-Mem (11 histories so far). At 3,456 read-time tokens per
+  are 577K for All-Mem, 46.3M for Mem0 and 15.0M for A-Mem (14 histories so far). At 3,456 read-time tokens per
   question, those equal about 167, 13,400 and 4,300 questions.
 - Writer size does not rescue the systems: with gpt-oss-20b or Qwen3-32B, All-Mem's consolidation fires more often
   (1 operation in ten conversations with 8B, 40 with 20B, 63 with 32B) but accuracy does not move; A-Mem gets

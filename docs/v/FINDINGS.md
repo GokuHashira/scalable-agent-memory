@@ -31,16 +31,21 @@ Differences are paired over the same questions with 95% bootstrap intervals (10,
 
 ## Headline results
 
-1. **No LLM-maintained memory beats plain dense retrieval on clean data.** On LoCoMo, All-Mem ties dense,
-   Mem0 ties or trails, A-Mem trails by 6 to 10 points. On million-token LongMemEval_M histories, Mem0 scores
-   55% against 70% for dense while spending 46M writer tokens and 8.4 GPU-hours per history.
-2. **A stronger writer does not change this.** Replacing the 8B writer with gpt-oss-120b moves All-Mem by
-   −0.2 to −0.4 and Mem0 by −2.2 points on LoCoMo (none resolved).
+1. **No LLM-maintained memory is resolved above plain dense retrieval on clean data.** On LoCoMo, All-Mem ties
+   dense, Mem0 ties (the 32B writer's +1.9 has an interval that includes zero), A-Mem trails by 6 to 10 points.
+   On 20 million-token LongMemEval_M histories, Mem0 scores 55% against 70% for dense (−15 [−30, 0], a direction,
+   not a result) while spending 46M writer tokens and 8.4 GPU-hours per history.
+2. **Writer size changes the systems, not their standing against dense.** Gokul's 32B writer improves Mem0 over
+   its 8B run by +3.7 [+1.3, +6.0] and makes A-Mem worse (−4.2 [−6.7, −1.7]). Replacing the 8B writer with
+   gpt-oss-120b moves All-Mem by −0.2 to −0.4 and Mem0 by −2.2 points on LoCoMo (Mem0 on five of ten
+   conversations; none resolved).
 3. **Memory maintenance helps in one place: a planted false statement.** On the same 50 LongMemEval_S
    questions, one false sentence drops dense from 92% to 44%. Mem0 starts lower (72%) and ends at 46%, a tie;
-   with a 4× budget poisoned Mem0 reaches 60%, 16 points above poisoned dense [+4, +30].
+   with a 4× budget poisoned Mem0 reaches 60%, 16 points above poisoned dense at the standard budget [+4, +30].
+   Dense at the same 4× budget on these questions is still being scored (n = 50, a lead, not a result).
 4. **Spending the LLM at question time is the better use of it.** Query expansion plus listwise rerank adds
-   +4.5 points [+0.5, +8.5] on 400 million-token LongMemEval_M questions. On LoCoMo the same method is +2.9,
+   +4.5 points [+0.5, +8.5] on the 400 LongMemEval_M test questions (the LongMemEval_S questions with ten times
+   longer histories; outside the Holm family). On LoCoMo the same method is +2.9,
    which is no longer significant after correcting for the 8 comparisons we made (Holm p = 0.11).
 5. **Encoder skipping (routing) is not worth pursuing on this setup.** AgentIR's BM25-margin rule loses 8 to 10
    recall points on LoCoMo and LongMemEval_S and 5.6 points on 376 million-token questions. Our own signal does
@@ -104,7 +109,8 @@ Mem0 under poisoning (section 3).
   rerank adds +0.8, not resolved). On LongMemEval_S the LLM rerank beats the cross-encoder by +5.2 [+1.2, +9.2].
 - Multiple comparisons (X6): the LoCoMo result has p = 0.014 alone and p = 0.11 after Holm correction over the
   8 read-time comparisons. It is not significant on that family alone.
-- Replication (X4): the same method, unchanged, on 400 new million-token questions gives +4.5 [+0.5, +8.5]. This
+- Replication (X4): the same method, unchanged, on the 400 test questions with million-token histories (same
+  questions as LongMemEval_S, new haystacks) gives +4.5 [+0.5, +8.5]. This
   is a fresh test of a fixed hypothesis, so it is the strongest evidence we have that read-time effort helps.
 - Reader seeds (X8): with three sampled reader runs, the method beats dense on LoCoMo every time (+3.5, +2.6,
   +2.2, all intervals above zero).

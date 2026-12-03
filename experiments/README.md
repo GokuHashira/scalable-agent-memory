@@ -304,7 +304,7 @@ anything is ever asked. The alternative spends the same 8B model once per questi
   packer, see below) it is +5.2 (65.3 vs 60.1).
 - Cost: at the LongMemEval rate of 3,456 read-time tokens per question (`rt_both`), the writer tokens of one
   LongMemEval_M history pay for about 167 questions for All-Mem (577K tokens), about 13,400 for Mem0 (46.3M)
-  and about 4,300 for A-Mem (15.0M, from the 11 histories finished so far). Each history gets one question.
+  and about 4,300 for A-Mem (15.0M, from the 14 histories finished so far). Each history gets one question.
   On LongMemEval_M-20 itself `rt_both` does not help either (55.0 vs 70.0 for dense, 20 questions).
 
 Mean LLM tokens per question (`readtime_cost.json`; `rt_both` includes the expansion call):
