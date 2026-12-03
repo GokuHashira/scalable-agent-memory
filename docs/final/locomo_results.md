@@ -2,7 +2,7 @@
 
 Embedder `Qwen/Qwen3-Embedding-0.6B`; reader `Qwen/Qwen3-8B` (chain-of-note prompt, `configs/prompts/reader_locomo.txt`);
 judge `openai/gpt-oss-20b` (LongMemEval judge prompts); budget 2,048 retrieved tokens and 20 results.
-Test split: 1,589 questions, of which 446 are adversarial (the correct answer is that the information is not
+Test split: 1,589 questions, of which 357 are adversarial (446 across both splits; for these the correct answer is that the information is not
 available). Differences are paired, with 95% bootstrap CIs from 10,000 resamples.
 
 ## Answer accuracy
