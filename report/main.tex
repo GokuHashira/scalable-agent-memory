@@ -50,7 +50,7 @@ harness and a synthetic update workload, and froze one setup (one embedder, one 
 tokens, no LLM-maintained memory is resolved above plain dense retrieval, with writers from 8B to 120B
 parameters or a four times larger budget, while spending up to about 9,500 writer tokens per stored turn.
 Spending the same model at question time works better: rewriting the query and reranking the retrieved turns
-adds 2.9 points on LoCoMo and 4.5 points (95\% interval 0.5 to 8.5) on the 400 LongMemEval test questions with
+adds 2.9 points on LoCoMo (not significant after correcting for multiple comparisons) and 4.5 points (95\% interval 0.5 to 8.5) on the 400 LongMemEval test questions with
 million-token histories. A planted false statement is the one setting where maintenance looked useful: on 50
 questions, Mem0 tied dense retrieval at the same budget, and with four times the budget kept 60\% accuracy against
 44\% for dense at the standard budget. We also find that routing between retrieval plans and skipping the query
@@ -102,7 +102,7 @@ Routing headroom & Real (oracle +0.070 turn hit@5) but no router captures it (Se
 Cost at parity & Not met on LoCoMo and LongMemEval\_M; borderline on LongMemEval\_S ($-$2.6 recall points at 30\% skipped) (Sec.~\ref{sec:routing}). \\
 Where structure helps & Not supported: traversal ties dense; summary-first is far below dense on LoCoMo (Sec.~\ref{sec:plans}). \\
 Lazy refresh & Met for summaries on 10K--100K notes: about 50\% less work at equal freshness, which is low for summaries (Sec.~\ref{sec:fresh}). \\
-Index health & Partly: HNSW recall drifts under updates, but stays within 2.5 points of a fresh build (Sec.~\ref{sec:fresh}). \\
+Index health & Partly: HNSW recall drifts under updates; the mean gap to a fresh build is at most 2.5 points (worst checkpoint $-$3.7) (Sec.~\ref{sec:fresh}). \\
 \midrule
 Maintained memory pays & Not shown: none resolved above dense on clean data, writers 8B--120B, 4$\times$ budget (Sec.~\ref{sec:memsys}). \\
 Read-time LLM helps & Yes on LoCoMo (+2.9, not significant after correction) and on 400 million-token questions (+4.5) (Sec.~\ref{sec:readtime}). \\
@@ -357,7 +357,7 @@ LLM expansion + rerank & \textbf{65.3} & 76.5 & \textbf{70.2} \\
 
 \begin{itemize}
   \setlength\itemsep{1pt}
-  \item \textbf{Query expansion plus reranking is the only method that beats dense} (Table~\ref{tab:readtime}). It
+  \item \textbf{Query expansion plus reranking is the only method above dense} (Table~\ref{tab:readtime}). It
     gains 2.9 points on LoCoMo. Because we tried eight read-time variants on two datasets, we corrected for
     multiple comparisons: the LoCoMo gain has p\,=\,0.014 alone and p\,=\,0.11 after Holm correction, so on its own
     it is suggestive rather than significant.
@@ -414,8 +414,8 @@ fixed AgentIR threshold loses 7.8 and 9.5 points; an oracle could skip 71\% and 
     is the cost that maintained memories replace with thousands of writer tokens.
   \item \textbf{Deferred refresh halves the work for summaries.} On synthetic streams of 10K and 100K notes
     (three seeds each), lazy, batched and adaptive refresh of session summaries cut maintenance work by about 50\%
-    (49.8\% at 100K notes) and refresh operations by about 99\%, with freshness within about two points of eager
-    refresh. This is a weak test: summary-first freshness is low to begin with (12--16\% at 10K, under 5\% at
+    (49.8\% at 100K notes) and refresh operations by 95--99\%, with freshness within about two points of eager
+    refresh (one 10K seed: $-$2.7). This is a weak test: summary-first freshness is low to begin with (12--16\% at 10K, under 5\% at
     100K), and only about 12 of 212 stream questions at 100K have a latest version recent enough for deferral to
     change the result. At one million notes only lazy refresh was run. Dense and hybrid have nothing to defer, and
     bounded traversal saves nothing.
@@ -425,7 +425,8 @@ fixed AgentIR threshold loses 7.8 and 9.5 points; an oracle could skip 71\% and 
     with dates, the reader matches perfect filtering (91.9\%), and without dates it drops to 54.4\%.
   \item \textbf{Approximate indexes drift a little and scale.} Over a 100K stream an HNSW index's recall@10 moves
     from 0.845 to 0.79 (other seeds: 0.784 to 0.746, 0.798 to 0.782), but recall also changes with corpus size;
-    against a freshly built index the gap is +0.4, $-$2.5 and $-$1.1 points. Updates therefore cost at most a few
+    against a freshly built index the mean gap is +0.4, $-$2.5 and $-$1.1 points (worst checkpoints $-$3.7 and
+    $-$3.0). Updates therefore cost at most a few
     points of index recall, and at one million notes the index answers in 20.5\,ms at the median against 151\,ms
     for exact search.
 \end{itemize}
@@ -436,7 +437,7 @@ fixed AgentIR threshold loses 7.8 and 9.5 points; an oracle could skip 71\% and 
 \begin{table}[t]
 \caption{Clean versus poisoned memory on LongMemEval\_S (Qwen3-8B writer). Each row is compared with dense
 retrieval at the standard budget on exactly the same questions; the last column is poisoned accuracy minus dense's
-poisoned accuracy. The first three rows use histories from the 100-question subset (dev and test); the last row
+poisoned accuracy. The first three rows use histories from the 100-question subset (all test split); the last row
 uses all 470 answerable questions (dev and test).}
 \label{tab:poison}
 \centering\small
@@ -481,7 +482,7 @@ LLM expansion + rerank & 470 & 74.9 & 46.2 & 76.2$\to$43.2 & +3.0\ci{-1.1}{+6.8}
     their evidence sessions to the full history lowers dense accuracy from 84\% to 68\%. On the 97 of these
     questions that have gold sessions the loss is 17.5 points, which we split into 11.3\ci{3.0}{19.6} lost on
     questions whose evidence is still fully retrieved (distraction), 6.8 from evidence that dropped out
-    (coverage) and a residual of +0.6.
+    (coverage), offset by a residual of +0.6 (17.5 = 11.3 + 6.8 $-$ 0.6).
   \item \textbf{The reader already knows where the evidence is.} Four attention heads in Qwen3-8B (layers 20 to 23),
     chosen on 93 dev questions, rank the gold turn first among 30 candidates for 73.5\% of LoCoMo questions,
     against 44.7\% for the hybrid order. Reordering by these heads does not raise accuracy, but keeping only the
@@ -520,8 +521,8 @@ Under a fixed evidence budget and a shared reader, LLM-maintained memory does no
 hundreds to thousands of writer tokens on every stored turn and does not answer more clean questions than dense
 retrieval by a margin we can resolve, with writers from 8B to 120B or a larger budget; a larger writer changes
 Mem0 and A-Mem, but not their standing against dense. Spending the same model when a question arrives, by
-rewriting and reranking, is the only approach that improved accuracy, by 2.9 points on LoCoMo and 4.5 points on
-the 400 LongMemEval test questions with million-token histories. Routing between plans and skipping the query
+rewriting and reranking, is the only approach that improved accuracy, by 2.9 points on LoCoMo (not significant after correction) and 4.5
+points on the 400 LongMemEval test questions with million-token histories. Routing between plans and skipping the query
 encoder do not pay off, while deferring summary refreshes halves maintenance work on 10K--100K note streams at
 equal freshness. A planted false statement is the one setting where maintenance looked useful, which suggests
 aiming maintenance at conflicting facts rather than running it on every turn. The
@@ -546,8 +547,8 @@ We used AI assistants during this project. Vinayak Gupta used Claude Code (Anthr
 experiment and cluster scripts, launch and monitor runs, compile result tables, and draft and edit text of this
 report.
 % TODO(Gokul, Kaousheik): add one sentence each on your own use of AI tools, or confirm none.
-All experimental choices were made by the authors, and the numbers in this report were checked against the
-result files in the repository.
+All experimental choices were made by the authors. The numbers in this report come from result files in the
+repository, except the midterm routing results, which come from the midterm report.
 
 \section*{Code and Artifacts}
 Code, configurations, run manifests and result tables are at

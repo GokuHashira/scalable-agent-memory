@@ -67,7 +67,6 @@ Differences are paired over the same questions with 95% bootstrap intervals (10,
 | Mem0 | Qwen3-32B | 64.6 | +1.9 [−0.7, +4.4] | 9,112 | Gokul |
 | Mem0 (5 conversations) | gpt-oss-120b | 58.9 | −2.7 [−6.2, +1.0] | 8,827 | X2 |
 | A-Mem, direct hits | Qwen3-8B | 56.5 | −6.2 [−8.6, −3.8] | 1,878 | Gokul |
-| Graphiti (midterm, 99-question sample, different reader) | Qwen2.5-7B | 0.414 vs 0.475 for the best plan | | about 5.7 LLM calls per stored episode | Kaousheik |
 
 ### LongMemEval_M-20 (20 questions, ~5,000 turns per history)
 
@@ -110,8 +109,9 @@ Mem0 under poisoning (section 3).
 - Multiple comparisons (X6): the LoCoMo result has p = 0.014 alone and p = 0.11 after Holm correction over the
   8 read-time comparisons. It is not significant on that family alone.
 - Replication (X4): the same method, unchanged, on the 400 test questions with million-token histories (same
-  questions as LongMemEval_S, new haystacks) gives +4.5 [+0.5, +8.5]. This
-  is a fresh test of a fixed hypothesis, so it is the strongest evidence we have that read-time effort helps.
+  questions as LongMemEval_S, new haystacks) gives +4.5 [+0.5, +8.5]. The
+  method was fixed before this run, but the questions are the same as LongMemEval_S and the check is outside the
+  Holm family; on the 100-question M set it was +3.0 [−4.0, +10.0] and on M-20 55.0 vs 70.0.
 - Reader seeds (X8): with three sampled reader runs, the method beats dense on LoCoMo every time (+3.5, +2.6,
   +2.2, all intervals above zero).
 - Cost: about 2,300 LLM tokens per question (two calls), nothing at write time.
