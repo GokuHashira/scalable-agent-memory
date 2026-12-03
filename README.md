@@ -33,4 +33,5 @@ headroom analysis. `allmem/` and `graphiti/` hold the external memory-system bas
 ## Workstream V on Nexus (Dec 2026)
 
 Runs on UMIACS Nexus, LongMemEval_M, the memory-poisoning and read-time experiments, and all of their
-results: see [`experiments/README.md`](experiments/README.md).
+results: see [`docs/v/FINDINGS.md`](docs/v/FINDINGS.md); result tables are in `docs/v/results/` and the cluster
+scripts in `experiments/nexus/`.

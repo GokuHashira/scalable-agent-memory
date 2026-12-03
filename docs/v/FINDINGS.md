@@ -2,8 +2,8 @@
 
 This file collects every result from Vinayak's part of the project in one place: the plan tasks (V1 to V8), the
 experiments added after the midterm (N1 to N8), the answers to the midterm review, and the Dec 2 follow-ups
-(X1 to X9) that close the open items on the Dec 3 check-in slides. Details, scripts and per-run tables are in
-`experiments/README.md`, `docs/v/RESPONSE_TO_REVIEW.md` and `docs/v/results/`.
+(X1 to X9) that close the open items on the Dec 3 check-in slides. Scripts are in `experiments/nexus/`;
+per-run tables are in `docs/v/RESPONSE_TO_REVIEW.md` and `docs/v/results/`.
 
 ## The question
 
@@ -251,7 +251,7 @@ routing as a negative result.
 
 | what | where |
 |---|---|
-| Per-experiment details, scripts, bugs | `experiments/README.md` |
+| Cluster scripts (one `make_tasks_*.sh` per experiment group) | `experiments/nexus/` |
 | Point-by-point answer to the midterm review | `docs/v/RESPONSE_TO_REVIEW.md` |
 | Dec 2 follow-ups X1 to X9, full tables | `docs/v/results/x_followups.md` |
 | Memory systems on LongMemEval_M-20 | `docs/v/results/memsys_lme_m_20.md` |

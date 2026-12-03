@@ -120,7 +120,7 @@ it directly if anything is still wrong.
 ## Your "could not check" list
 
 - **My run directories.** Nexus: `/fs/nexus-projects/megascenesdata/mem27_v/repo/runs/` (every run named in
-  `experiments/README.md` and `docs/v/results/RUN_MANIFEST.md`). Zaratan `/scratch/zt1/project/cmsc848n/user/vinayakg/`
+  `docs/v/results/RUN_MANIFEST.md`). Zaratan `/scratch/zt1/project/cmsc848n/user/vinayakg/`
   is `drwx--s---`; I'll open group read on it when I'm next logged in there so you can recompute.
 - **Midterm routing numbers (+0.070, +0.140, −0.008).** These are from the submitted midterm report's router table
   (oracle +0.070 [+0.045, +0.098] turn hit@5; learned selector and learned-weight fusion both −0.008; +0.140 [0.108, 0.175] QA). Kaousheik's generator is `src/mem27/build_report.py` on `origin/dev`
