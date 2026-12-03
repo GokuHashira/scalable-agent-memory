@@ -66,19 +66,22 @@ bundle. Big: 2 LLM calls per question, nothing at write time.
 **8. Paying an LLM to maintain memory does not beat plain search**
 Visual: the accuracy-vs-cost plot (docs/final/figs/fig1_accuracy_vs_cost.png).
 Callouts: All-Mem 63.6 vs dense 62.7 (tie). Mem0 about 9,000 tokens per turn, no gain. A-Mem 6 points worse.
-A 120B writer changes nothing. On million-token histories Mem0 scores 55 against 70.
-> Across both benchmarks, no maintained memory beats plain dense search, and a writer fifteen times larger does
-> not change that. Mem0's writing for one conversation costs as much as 2,300 questions answered our other way.
+A 120B writer does not resolve either system above dense. On 20 million-token histories Mem0 scores 55 against 70
+(interval reaches zero).
+> Across both benchmarks, no maintained memory is resolved above plain dense search, and a writer fifteen times
+> larger does not change that. Mem0's writing for one conversation costs as much as 2,300 questions answered our other way.
 
 **9. Spending it at question time does help**
-Big number: +4.5 points on 400 new million-token questions (interval 0.5 to 8.5).
+Big number: +4.5 points on the 400 test questions with million-token histories (interval 0.5 to 8.5).
 Small: LoCoMo +2.9, not significant after correcting for 8 tries. A cheap reranker gets part of the way.
-> The only method that beat dense search spends the model when the question arrives. It held on fresh data.
+> The only method above dense search spends the model when the question arrives. It held when the same questions
+> came with ten times longer histories.
 
-**10. One false sentence breaks memory, and that is where maintenance helped**
-Visual: before/after bars. Dense 77% to 43%. Mem0 with a larger budget keeps 60% vs 44%.
-> Plant one casual false sentence and accuracy halves. This is the one place an LLM-maintained memory helped,
-> because Mem0 rewrites and deletes facts.
+**10. One false sentence breaks memory; maintenance softens the drop but does not win**
+Visual: before/after bars. Dense 77% to 43%. On 97 histories Mem0 drops less (63 to 44) than dense (85 to 46), but
+ends at the same place; at a matched 4x budget, 50.5 vs 43.3, not resolved.
+> Plant one casual false sentence and accuracy halves. Mem0, which rewrites and deletes facts, loses less, but it
+> starts lower, so it does not end up ahead.
 
 **11. What did not work**
 Four short lines, each with a cross:
