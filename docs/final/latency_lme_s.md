@@ -1,7 +1,7 @@
 # Retrieval latency: cold vs warm, concurrency 1 vs 3 (lme_s)
 
 - Questions per pass: 100 (evenly spaced over the question file, 100 histories); repetitions: 3; isolation: one fresh process per (plan, repetition); warm-up queries: 20.
-- Host gpu-a6-5.zaratan.umd.edu (Slurm job 24372278), Intel(R) Xeon(R) Platinum 8468, 8 CPUs usable by the process, GPU: NVIDIA H100 80GB HBM3, 81559 MiB.
+- Host: one GPU node of a shared Slurm cluster, Intel(R) Xeon(R) Platinum 8468, 8 CPUs usable by the process, GPU: NVIDIA H100 80GB HBM3, 81559 MiB.
 - Embedder Qwen/Qwen3-Embedding-0.6B on cuda:0 (NVIDIA H100 80GB HBM3); torch threads 1, faiss threads 1, thread environment {'OMP_NUM_THREADS': '1', 'OPENBLAS_NUM_THREADS': '1', 'MKL_NUM_THREADS': '1', 'OMP_WAIT_POLICY': 'PASSIVE', 'TOKENIZERS_PARALLELISM': 'false'}.
 - Libraries: {'numpy': '2.5.4', 'rank-bm25': '0.2.2', 'faiss-cpu': '1.15.1', 'tiktoken': '0.14.0', 'sentence-transformers': '6.1.0', 'torch': '2.14.1', 'mem27': '0.1.0'}; extra: {'transformers': '5.19.0', 'tokenizers': '0.23.3', 'huggingface-hub': '1.33.0', 'pyyaml': '6.0.3'}; CUDA 13.0.
 - Node exclusive: no; shared GPU node, job confined to 8 cores and 1 GPU, node load recorded below.
@@ -83,7 +83,7 @@ Share of bytes in the OS page cache before loading, first such process (mincore;
 - **Not cold:** the OS page cache (it cannot be dropped without root; the first process of a job reads model and index files in whatever state the node had, later processes most likely from memory), and the index data itself, which is in RAM before the first query.
 - **Warm** = the same questions again in the same process after 20 extra queries.
 - **Concurrency** = closed-loop client threads in one Python process sharing the loaded retrievers; c=1 and c=3 both run after the warm pass. q/s = questions / wall time of the pass. Threads share the interpreter lock, so the `q/s ratio` column (1.0 = no gain, 3.0 = perfect scaling) and the CPU seconds per wall second are the measure of real parallelism. Tokenizer contention retries over all runs: 0.
-- Failed (plan, repetition) processes: ["hybrid rep1: CalledProcessError: Command '['/scratch/zt1/project/cmsc848n/user/gsakthiv/scalable-agent-memory/.venv/bin/python', '-m', 'mem27.retrieval.latency', '--worker', 'hybrid', '--worker-out', 'runs/latency-lme_s/raw/hybrid-rep1.json', '--dataset', 'data/lme_s', '--config', 'configs/retrieval.yaml', '--encoder', 'model', '--reranker', 'model', '--concurrency', '1', '3', '--n-questions', '100']' returned non-zero exit status 1."].
+- Failed (plan, repetition) processes: hybrid rep1 (the worker process exited while importing a library from shared storage, a file reported missing that exists; that repetition is left out of the medians).
 
 ## Node load
 

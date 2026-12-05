@@ -26,9 +26,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
 # Categorical colours in fixed order (entity -> colour, never by rank); text stays in the text inks.
-BLUE, ORANGE, AQUA, YELLOW = "#257de0", "#f47230", "#00b894", "#f2a600"
+BLUE, ORANGE, AQUA, YELLOW, MAGENTA = "#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac"
 TEXT, MUTED, GRID = "#191919", "#666666", "#e6e6e6"
-SYSTEM_COLOUR = {"Retrieval only": BLUE, "All-Mem": ORANGE, "Mem0": AQUA, "A-Mem": YELLOW}
+SYSTEM_COLOUR = {"Retrieval only": BLUE, "All-Mem": ORANGE, "Mem0": AQUA, "A-Mem": YELLOW, "Graphiti": MAGENTA}
 WRITER_MARKER = {"none": "o", "Qwen3-8B": "o", "gpt-oss-20b": "s", "Qwen3-32B": "D"}
 
 plt.rcParams.update(
@@ -93,6 +93,7 @@ LOCOMO_ROWS = [  # (run directory, system, variant, writer)
     ("amem_direct-v2-locomo", "A-Mem", "direct hits", "Qwen3-8B"),
     ("amem_direct-gptoss20b-locomo", "A-Mem", "direct hits", "gpt-oss-20b"),
     ("amem_direct-qwen32b-locomo", "A-Mem", "direct hits", "Qwen3-32B"),
+    ("graphiti-locomo", "Graphiti", "", "Qwen3-8B"),  # drawn only once the run exists
 ]
 
 
@@ -138,6 +139,7 @@ def fig_accuracy_vs_cost(runs: Path, out: Path) -> None:
         "All-Mem": "All-Mem",
         "Mem0": "Mem0",
         "A-Mem": "A-Mem\n(direct hits)",
+        "Graphiti": "Graphiti",
     }
     for system, label in labels.items():  # one direct label per group, in text ink, above the group
         members = [r for r in rows if r["system"] == system]

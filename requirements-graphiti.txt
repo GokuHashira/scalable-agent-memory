@@ -1,0 +1,15 @@
+# Graphiti (Zep's temporal knowledge-graph memory) run by mem27.baselines.graphiti_frozen (separate environment:
+# scratch.cmsc848n/envs/graphiti). Run the adapter with that environment's interpreter and PYTHONPATH=src:.
+graphiti-core[relate]==0.32.1
+relate-db==1.0.1          # Relate: the embedded (in-process) graph database graphiti-core has a driver for
+# what mem27 itself needs in this environment (versions as in envs/memsys)
+torch==2.15.0
+transformers==5.24.1      # Qwen3-Embedding
+sentence-transformers==6.3.0
+faiss-cpu==1.16.0
+openai>=1.91
+rank-bm25
+tiktoken
+pyyaml
+numpy
+pytest
