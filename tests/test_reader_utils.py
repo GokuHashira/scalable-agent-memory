@@ -47,3 +47,17 @@ def test_string_judge_and_binom():
     assert synth_correct("It went from Velmora to Quandt.", q) and not synth_correct("Quandt", q)
     assert binom_sf(0, 10, 0.1) == 1.0
     assert binom_sf(10, 10, 0.5) == pytest.approx(0.5 ** 10)
+
+
+def test_reusable_rows_separates_greedy_and_sampled(tmp_path):
+    import json
+    from mem27.eval.reader import _reusable_rows
+    base = {"prompt_sha": "p", "order": "chrono", "think": False, "date_hints": False, "model": "m", "error": None}
+    rows = [{"question_id": "old", "reader": dict(base)},  # written before temperature/seed were recorded
+            {"question_id": "greedy", "reader": dict(base, temperature=0.0, seed=0)},
+            {"question_id": "s1", "reader": dict(base, temperature=0.7, seed=1)}]
+    path = tmp_path / "answers.jsonl"
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows))
+    assert set(_reusable_rows(path, "p", "chrono", False, False, "m")) == {"old", "greedy"}
+    assert set(_reusable_rows(path, "p", "chrono", False, False, "m", 0.7, 1)) == {"s1"}
+    assert set(_reusable_rows(path, "p", "chrono", False, False, "m", 0.7, 2)) == set()

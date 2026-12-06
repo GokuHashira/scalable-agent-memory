@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
 import time
@@ -68,7 +69,13 @@ def run_reader(run_dir: str | Path, data_dir: str | Path, endpoint: str, prompt_
                   max_workers=workers, extra_body=extra)
     msgs = [build_messages(qs[b["question_id"]], b, template, idx, order, date_hints) for b in bundles]
     msg_shas = [hashlib.sha256(json.dumps(m, sort_keys=True).encode()).hexdigest()[:16] for m in msgs]
-    old = _reusable_rows(run_dir / out_name, prompt_sha, order, think, date_hints, llm.model) if reuse else {}
+    # opt-in sampling for reader-noise runs (MEM27_READER_TEMP / MEM27_READER_SEED); default stays greedy, seed 0
+    samp = {}
+    if os.environ.get("MEM27_READER_TEMP"):
+        samp = {"temperature": float(os.environ["MEM27_READER_TEMP"]), "seed": int(os.environ.get("MEM27_READER_SEED", "0"))}
+    temperature, seed = samp.get("temperature", 0.0), samp.get("seed", 0)
+    old = _reusable_rows(run_dir / out_name, prompt_sha, order, think, date_hints, llm.model,
+                         temperature, seed) if reuse else {}
     keep = [old.get(b["question_id"]) for b in bundles]
     keep = [r if r is not None and r["reader"].get("msg_sha", ms) == ms else None for r, ms in zip(keep, msg_shas)]
     todo = [i for i, r in enumerate(keep) if r is None]
@@ -76,7 +83,7 @@ def run_reader(run_dir: str | Path, data_dir: str | Path, endpoint: str, prompt_
         print(f"[reader] reuse {len(bundles) - len(todo)}/{len(bundles)} rows of {run_dir / out_name}; "
               f"{len(todo)} to read", file=sys.stderr, flush=True)
     t0 = time.time()
-    todo_outs = llm.map([msgs[i] for i in todo], max_tokens=max_tokens,
+    todo_outs = llm.map([msgs[i] for i in todo], max_tokens=max_tokens, **samp,
                         progress=lambda d, n: print(f"[reader] {d}/{n} {time.time() - t0:.0f}s", file=sys.stderr, flush=True))
     outs: list[dict | None] = [None] * len(bundles)
     for i, o in zip(todo, todo_outs):
@@ -95,7 +102,8 @@ def run_reader(run_dir: str | Path, data_dir: str | Path, endpoint: str, prompt_
             "reader": {"model": o.get("model"), "prompt": str(prompt_path), "prompt_sha": prompt_sha,
                        "order": order, "think": think, "date_hints": date_hints, "prompt_tokens": o.get("prompt_tokens"),
                        "completion_tokens": o.get("completion_tokens"), "latency_ms": o.get("latency_ms"),
-                       "finish_reason": o.get("finish_reason"), "error": o.get("error"), "msg_sha": ms},
+                       "finish_reason": o.get("finish_reason"), "error": o.get("error"), "msg_sha": ms,
+                       "temperature": temperature, "seed": seed},
             "judge": None,
         })
     out = run_dir / out_name
@@ -106,7 +114,8 @@ def run_reader(run_dir: str | Path, data_dir: str | Path, endpoint: str, prompt_
 
 
 def _reusable_rows(path: Path, prompt_sha: str, order: str, think: bool, date_hints: bool,
-                   model: str) -> dict[str, dict]:
+                   model: str, temperature: float = 0.0, seed: int = 0) -> dict[str, dict]:
+    """Rows written before temperature/seed were recorded count as greedy (0.0, seed 0)."""
     if not path.exists():
         return {}
     bundles = path.parent / "bundles.jsonl"
@@ -118,7 +127,8 @@ def _reusable_rows(path: Path, prompt_sha: str, order: str, think: bool, date_hi
         rd = r.get("reader") or {}
         if (not rd.get("error") and rd.get("prompt_sha") == prompt_sha and rd.get("order") == order
                 and bool(rd.get("think")) == think and bool(rd.get("date_hints")) == date_hints
-                and rd.get("model") == model):
+                and rd.get("model") == model
+                and float(rd.get("temperature", 0.0)) == float(temperature) and int(rd.get("seed", 0)) == int(seed)):
             out[r["question_id"]] = r
     return out
 
