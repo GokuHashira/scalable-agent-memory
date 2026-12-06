@@ -213,7 +213,8 @@ routing as a negative result.
 
 ## 7. How much to trust a difference
 
-- Judge: a second judge agrees with gpt-oss-20b on 95.5% of 600 LoCoMo answers (κ = 0.906).
+- Judge: a second judge agrees with gpt-oss-20b on 95.5% of 600 LoCoMo answers (κ = 0.906). A human check of
+  20 answers agrees with both judges on 19 (`docs/v/results/v7/spotcheck_sheet.md`).
 - Reader: among test questions where two plans both retrieve every gold session, one answer is right and the
   other wrong on 8.5% to 14.1% (LongMemEval_S) and 18.2% to 20.5% (LoCoMo) of questions.
 - Sampled reader runs (X8): accuracy varies by about 1 point (LoCoMo) to 2.5 points (LongMemEval_S) across seeds,
@@ -245,7 +246,6 @@ routing as a negative result.
 - A-Mem on all 20 LongMemEval_M histories finishes around 2am on Dec 3 (14 of 20 scored here).
 - A-Mem with the gpt-oss-120b writer, and A-Mem on the remaining LongMemEval_S histories for X1, were cut
   to finish by Dec 2 evening.
-- The 20-answer human spot check of the judge (Vinayak).
 
 ## Where to find things
 
