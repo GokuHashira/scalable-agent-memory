@@ -318,7 +318,7 @@ Retrieval-only plans spend nothing; no maintained memory is resolved above the d
   \item \textbf{Million-token histories.} On 20 LongMemEval\_M questions (about 4,800 turns each), mainly a cost
     measurement: All-Mem in its paper setting (10 anchors) ties dense (70.0 against 70.0; 65.0 with 20 anchors),
     and Mem0 scores 55.0 ($-$15.0\ci{-30}{0}, an interval that reaches zero) after 46M writer tokens and 8.4
-    GPU-hours per history. A-Mem answers 6 of the 14 histories finished so far, against 9 for dense. The read-time
+    GPU-hours per history. A-Mem also scores 55.0 after 15M writer tokens and 16 GPU-hours per history. The read-time
     method of Section~\ref{sec:readtime} also scores 55.0 here, so 20 questions do not separate methods. Mem0's
     evidence contains every gold session as often as dense's does; its three extra misses are multi-session or
     temporal questions, which suggests, without our having inspected those bundles, that its rewriting drops
@@ -495,7 +495,7 @@ LLM expansion + rerank & 470 & 74.9 & 46.2 & 76.2$\to$43.2 & +3.0\ci{-1.1}{+6.8}
     counted, accuracy would be 83.5\%. Removing the assistant's half of every history costs dense nothing and helps
     BM25 by 5.2\ci{1.1}{9.2}.
   \item \textbf{How much to trust a difference.} A second judge (Qwen3-32B) agrees with ours on 95.5\% of 600
-    answers ($\kappa=0.906$). The reader is noisier: when two plans retrieve the same evidence, one answer is judged
+    answers ($\kappa=0.906$), and a human check of 20 answers agrees with both on 19. The reader is noisier: when two plans retrieve the same evidence, one answer is judged
     right and the other wrong on 8.5--14.1\% of LongMemEval\_S and 18.2--20.5\% of LoCoMo questions, and three
     sampled reader runs differ by 1 to 2.5 points. Differences of one or two points between strong plans are not
     resolvable, which is why routing is judged on recall.
@@ -507,8 +507,8 @@ Writers and readers are open-weight models up to 120B parameters, not the GPT-4o
 were designed with, and three settings differ from the authors' code (the question is the retrieval query, 20
 results are returned, the writer runs at temperature 0), so our numbers are not comparable with the papers'.
 All-Mem is our re-implementation from the paper. Some comparisons use subsets to fit our compute: the poisoning
-test for All-Mem (87 histories) and A-Mem (25), A-Mem with the larger budget (five LoCoMo conversations) and A-Mem
-on million-token histories (14 of 20). The 100-question LongMemEval\_S subset is easier than the test set (dense 84.0
+test for All-Mem (87 histories) and A-Mem (25), A-Mem with the larger budget (five LoCoMo conversations).
+The 100-question LongMemEval\_S subset is easier than the test set (dense 84.0
 against 76.2) and resolves only gaps of about 15 points; LongMemEval\_M-20 has 20 questions, so its intervals
 span about $\pm$15 points and we use it for cost rather than accuracy. Each configuration has one build and one
 greedy reader run; we measure reader noise separately instead of averaging over seeds. Zep was not run on the
@@ -559,7 +559,7 @@ repository, except the midterm routing results, which come from the midterm repo
 \section*{Code and Artifacts}
 Code, configurations, run manifests and result tables are at
 \url{https://github.com/GokuHashira/scalable-agent-memory}. \texttt{make test} runs the unit tests and
-\texttt{make reproduce DS=lme\_s\_raw} rebuilds the main tables. \texttt{docs/final/} holds the frozen-setup
+\texttt{REPRODUCE.md} gives the command that rebuilds each table. \texttt{docs/final/} holds the frozen-setup
 results and figures, \texttt{docs/v/results/} holds each cluster result table, \texttt{experiments/nexus/} the scripts
 that produced them, and \texttt{docs/v/FINDINGS.md} summarizes all results.
 

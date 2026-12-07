@@ -77,7 +77,7 @@ Differences are paired over the same questions with 95% bootstrap intervals (10,
 | dense | 70.0 | | 0 | embedding only |
 | All-Mem | 70.0 | +0.0 [−15, +15] | 119 | 2.4 |
 | Mem0 | 55.0 | −15.0 [−30, +0] | 9,540 | 167.7 |
-| A-Mem, 14 of 20 histories (dense 9/14, All-Mem 9/14, Mem0 6/14 on the same 14) | 6/14 (direct hits 7/14) | | 3,088 | 226 so far |
+| A-Mem | 55.0 | −15.0 [−30, +0] | 3,092 | 322.4 |
 
 Mem0's bundles contain every gold session as often as dense's do (88% of questions), in half the tokens, yet it
 answers three fewer questions, all multi-session or temporal. Its extraction step rewrites turns into short
@@ -243,7 +243,6 @@ routing as a negative result.
 ## Not done
 
 - Zep (Kaousheik's run).
-- A-Mem on all 20 LongMemEval_M histories finishes around 2am on Dec 3 (14 of 20 scored here).
 - A-Mem with the gpt-oss-120b writer, and A-Mem on the remaining LongMemEval_S histories for X1, were cut
   to finish by Dec 2 evening.
 
