@@ -1,21 +1,27 @@
 #!/usr/bin/env bash
-# Graphiti-on-LoCoMo, frozen setup, writer temperature 1.0 (G's review, Dec 5).
-# One node (gammagpu17, 4x A6000). Four writer vLLMs (one per GPU) + four adapter
-# shards, all 10 histories, then merge to bundles.jsonl + maintenance.json.
-# Launch inside tmux on the login node:
-#   srun --jobid=<alloc> --overlap bash run_graphiti_t1.sh
+# Graphiti-on-LoCoMo, frozen setup, writer temperature 1.0.
+# One node with 4 GPUs (>=40 GB each): four writer vLLMs (one per GPU) + four
+# adapter shards over the 10 LoCoMo histories, then a merge to
+# bundles.jsonl + maintenance.json.
+#
+# Required env:  HF_HOME  (HuggingFace cache holding the pinned model revisions)
+# Optional env:  VLLM     (vLLM 0.11.0 entrypoint, default: `vllm` on PATH)
+#                PY       (python of the graphiti-core 0.31.2 venv, default: `python`)
+# Launch under your scheduler/allocation, inside tmux, e.g.:
+#   HF_HOME=... VLLM=... PY=... bash run_graphiti_t1.sh
 set -uo pipefail
 cd "$(dirname "$0")"
 
-export HF_HOME=/fs/gamma-projects/audio/kajayaku/agents/.cache/hf
+: "${HF_HOME:?set HF_HOME to your HuggingFace cache}"
+export HF_HOME
 export HF_HUB_OFFLINE=1
 export TOKENIZERS_PARALLELISM=false
 export EMBEDDING_DIM=1024
 export PYTHONPATH=src
 export OMP_NUM_THREADS=2
 
-VLLM=/nfshomes/kajayaku/venvs/vllm011/bin/vllm
-PY=/fs/gamma-projects/audio/kajayaku/agents/.venv_graphiti/bin/python
+VLLM="${VLLM:-vllm}"
+PY="${PY:-python}"
 MODEL=Qwen/Qwen3-8B
 REV=b968826d9c46dd6066d109eabc6255188de91218
 OUT=runs/graphiti-locomo-t1

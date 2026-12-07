@@ -5,7 +5,7 @@ bundles in the shared contract. Mirrors mem0_frozen.py: one bundle per question 
 
 Built per requests_for_kaousheik_2026-12-02.md items 2-7 (K authorised to implement in place of Gokul's
 pending adapter). Deviations recorded for G to verify:
-  * graphiti-core 0.31.2 (the version cached on gamma), not the 0.32.1 the runbook pins; the Kuzu/FTS
+  * graphiti-core 0.31.2 (the version available in our environment), not the 0.32.1 the runbook pins; the Kuzu/FTS
     work-arounds below are specific to 0.31.2.
   * Graphiti's three result lists (edges=facts, episodes=turns, nodes=entities) are merged into ONE ranked
     list by round-robin over rank (facts, episodes, entities), fixed in advance, then packed.
