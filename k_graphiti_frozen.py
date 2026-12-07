@@ -137,7 +137,7 @@ class FrozenReranker(CrossEncoderClient):
 
 
 class CountingLLMClient(OpenAIGenericClient):
-    """Qwen3-8B writer through graphiti, counting calls and prompt/completion tokens, thinking OFF, temp 0.
+    """Qwen3-8B writer through graphiti, counting calls and prompt/completion tokens, thinking OFF, temp 1.0.
 
     Uses vLLM guided_json for schema calls (fast, valid JSON) and json_object otherwise; clamps every
     completion to `completion_cap` so prompt+completion stays inside the served context window.
@@ -146,7 +146,10 @@ class CountingLLMClient(OpenAIGenericClient):
     def __init__(self, config: LLMConfig, max_tokens: int = 2048):
         super().__init__(config=config, max_tokens=max_tokens, structured_output_mode="json_object")
         self.completion_cap = max_tokens
-        self.temperature = 0.0
+        # Graphiti's default writer temperature. At temp 0, Qwen3-8B loops on one fact until the
+        # completion cap and graphiti's retries repeat the identical loop (G's review, Dec 5: 2/20
+        # turns failed that way). 1.0 breaks the loop; turns_failed is still reported in maintenance.json.
+        self.temperature = 1.0
         self.n_calls = 0
         self.prompt_tokens = 0
         self.completion_tokens = 0
