@@ -18,7 +18,7 @@ LoCoMo, 1,589 test questions, one frozen setup (embedder Qwen3-Embedding-0.6B, r
 | All-Mem (20-turn budget) | 63.6 / 62.3 / 62.7 | not resolved | about 100 |
 | Mem0 | 60.9 / 60.9 / 64.6 | not resolved | about 9,000 |
 | A-Mem (direct hits) | 56.5 / 53.6 / 52.3 | lower | 1,900–2,700 |
-
+| Graphiti (Zep's engine, Qwen3-8B only) | 56.4 | lower (−6.3 [−8.9, −3.6]) | about 9,400 |
 
 - **No LLM-maintained memory is resolved above dense retrieval**, at 100–9,400 LLM tokens per stored turn against 0,
   also with a 120B writer or a 4× budget.

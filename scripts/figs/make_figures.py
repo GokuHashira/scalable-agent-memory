@@ -93,7 +93,7 @@ LOCOMO_ROWS = [  # (run directory, system, variant, writer)
     ("amem_direct-v2-locomo", "A-Mem", "direct hits", "Qwen3-8B"),
     ("amem_direct-gptoss20b-locomo", "A-Mem", "direct hits", "gpt-oss-20b"),
     ("amem_direct-qwen32b-locomo", "A-Mem", "direct hits", "Qwen3-32B"),
-    ("graphiti-locomo", "Graphiti", "", "Qwen3-8B"),  # drawn only once the run exists
+    ("graphiti_k-locomo-t1", "Graphiti", "", "Qwen3-8B"),  # run by Kaousheik, scored with the shared reader and judge
 ]
 
 
@@ -151,6 +151,8 @@ def fig_accuracy_vs_cost(runs: Path, out: Path) -> None:
             for r in members:  # each retrieval-only point is named beside it
                 nudge = {"dense": 0.5, "hybrid": -0.5}.get(r["variant"], 0.0)
                 ax.text(x * 1.3, r["accuracy"] + nudge, r["variant"], ha="left", va="center", fontsize=10)
+        elif system == "Graphiti":  # beside its point, clear of Mem0's interval at the same cost
+            ax.text(x * 1.15, members[0]["accuracy"], label, ha="left", va="center", fontsize=10)
         else:
             ax.text(x, y + 0.4, label, ha="center", va="bottom", fontsize=10)
     ax.set_xscale("log")
