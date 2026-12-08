@@ -30,9 +30,16 @@ are paired bootstrap, 10,000 resamples, 95% intervals. Cost is per ingested turn
 | A-Mem, direct hits only | gpt-oss-20b | 53.6 | −9.1 [−11.6, −6.7] | 58.3 | 1,979 | 2.0 | 2,066 | 4.99 | 4.65 |
 | A-Mem, authors' retrieval | Qwen3-32B | 47.1 | −15.6 [−18.3, −13.0] | 46.8 | 1,958 | 2.0 | 2,676 | 4.74 | 22.4 |
 | A-Mem, direct hits only | Qwen3-32B | 52.3 | −10.4 [−12.9, −7.9] | 54.6 | 1,966 | 2.0 | 2,676 | 4.74 | 22.4 |
+| Graphiti (graphiti-core 0.31.2, Kuzu; see note) | Qwen3-8B | 56.4 | −6.3 [−8.9, −3.6] | 66.3 | 620 | 4.44 | 9,379 | 9.92 | 11.97 |
 
 Seconds per turn are wall time inside the adapter with ten histories ingested in parallel on one H100 that also
 serves the writer; they are comparable across rows of this table, not across hardware.
+
+Graphiti was built on a different machine (4× RTX A6000, writer temperature 1.0, Graphiti's
+default) and scored unchanged with the same reader, judge and budget (`runs/graphiti-locomo-t1`). Its seconds per
+turn are writer LLM seconds on that machine, not comparable with the rows above. About 30% of its returned items are
+entity summaries that point to no turn (scored as memory text, no turn credit), and 13 bundles are empty because a
+graph query failed (9 of them test questions).
 
 Observations
 
@@ -43,7 +50,8 @@ Observations
   family) gave no gain, so the effect is not monotone in writer size across families. 116 of 5,882 responses
   from the 32B writer were unparseable and dropped (2.0%; 8B: 0.7%, 20B: none).
 - No system is resolved as better than dense retrieval. All-Mem at the same budget is statistically indistinguishable from
-  it, Mem0 is 1.8 points lower with an interval that includes zero, A-Mem is 9.4 points lower.
+  it, Mem0 is 1.8 points lower with an interval that includes zero, A-Mem is 9.4 points lower, Graphiti 6.3 points
+  lower.
 - A stronger writer changes what the systems do, not how well they answer. With gpt-oss-20b All-Mem's
   consolidation executed 40 operations in ten conversations (38 merges, 2 updates) against 1 with Qwen3-8B (and 63
   with Qwen3-32B: 57 merges, 6 updates, accuracy +0.1 [−1.6, +1.7] against dense), and
