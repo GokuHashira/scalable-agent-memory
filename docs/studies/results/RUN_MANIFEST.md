@@ -6,8 +6,8 @@ Models for every row: embedder Qwen/Qwen3-Embedding-0.6B; reader Qwen/Qwen3-8B (
 |---|---|---|---|---|---|---|---|---|---|
 | allmem-lme_m_20 | lme_m_20 | 20 | 20 | 20 | 0 | 20 | 0 |  | 45_eval_allmem |
 | allmem_k20-lme_m_20 | lme_m_20 | 20 | 20 | 20 | 0 | 20 | 0 |  | 45_eval_allmem_k20 |
-| amem-lme_m_20 | lme_m_20 | 20 | 14 | 0 | 0 | 0 | 0 |  |  |
-| amem_direct-lme_m_20 | lme_m_20 | 20 | 14 | 0 | 0 | 0 | 0 |  |  |
+| amem-lme_m_20 | lme_m_20 | 20 | 20 | 20 | 0 | 20 | 0 |  |  |
+| amem_direct-lme_m_20 | lme_m_20 | 20 | 20 | 20 | 0 | 20 | 0 |  |  |
 | amem_direct_p11-lme_m_20 | lme_m_20 | 20 | 11 | 11 | 0 | 11 | 0 |  | 48_eval_amem_direct_p11 |
 | amem_direct_p14-lme_m_20 | lme_m_20 | 20 | 14 | 14 | 0 | 14 | 0 |  | 52_eval_amem_p14 |
 | amem_p11-lme_m_20 | lme_m_20 | 20 | 11 | 11 | 0 | 11 | 0 |  | 48_eval_amem_p11 |

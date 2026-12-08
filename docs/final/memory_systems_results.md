@@ -35,8 +35,8 @@ are paired bootstrap, 10,000 resamples, 95% intervals. Cost is per ingested turn
 Seconds per turn are wall time inside the adapter with ten histories ingested in parallel on one H100 that also
 serves the writer; they are comparable across rows of this table, not across hardware.
 
-Graphiti was built by Kaousheik on a different machine (4× RTX A6000, writer temperature 1.0, Graphiti's
-default) and scored unchanged with the same reader, judge and budget (`runs/graphiti_k-locomo-t1`). Its seconds per
+Graphiti was built on a different machine (4× RTX A6000, writer temperature 1.0, Graphiti's
+default) and scored unchanged with the same reader, judge and budget (`runs/graphiti-locomo-t1`). Its seconds per
 turn are writer LLM seconds on that machine, not comparable with the rows above. About 30% of its returned items are
 entity summaries that point to no turn (scored as memory text, no turn credit), and 13 bundles are empty because a
 graph query failed (9 of them test questions).

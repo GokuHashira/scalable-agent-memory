@@ -93,7 +93,7 @@ LOCOMO_ROWS = [  # (run directory, system, variant, writer)
     ("amem_direct-v2-locomo", "A-Mem", "direct hits", "Qwen3-8B"),
     ("amem_direct-gptoss20b-locomo", "A-Mem", "direct hits", "gpt-oss-20b"),
     ("amem_direct-qwen32b-locomo", "A-Mem", "direct hits", "Qwen3-32B"),
-    ("graphiti_k-locomo-t1", "Graphiti", "", "Qwen3-8B"),  # run by Kaousheik, scored with the shared reader and judge
+    ("graphiti-locomo-t1", "Graphiti", "", "Qwen3-8B"),  # graphiti-core 0.31.2 build, scored with the shared reader and judge
 ]
 
 

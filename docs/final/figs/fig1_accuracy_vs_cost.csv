@@ -11,4 +11,4 @@ mem0-qwen32b-locomo,Mem0,,Qwen3-32B,64.57,2.35,1589,9112.3
 amem_direct-v2-locomo,A-Mem,direct hits,Qwen3-8B,56.45,2.44,1589,1878.0
 amem_direct-gptoss20b-locomo,A-Mem,direct hits,gpt-oss-20b,53.56,2.45,1589,2065.6
 amem_direct-qwen32b-locomo,A-Mem,direct hits,Qwen3-32B,52.3,2.46,1589,2675.8
-graphiti_k-locomo-t1,Graphiti,,Qwen3-8B,56.39,2.44,1589,9379.0
+graphiti-locomo-t1,Graphiti,,Qwen3-8B,56.39,2.44,1589,9379.0

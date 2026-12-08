@@ -99,7 +99,7 @@ synth_100k_s1 14, synth_100k_s2 14, synth_1m 7.
 
 - `runs/_failed`, `runs/_preflight`, `runs/_cache`, `runs/_det_check`, every `stores/` and `partial/` directory:
   not reported results (failed or preflight runs, caches, intermediate state).
-- `graphiti-locomo` (an empty earlier attempt). The reported Graphiti run is `graphiti_k-locomo-t1`, built by Kaousheik
+- `graphiti-locomo` (an empty earlier attempt). The reported Graphiti run is `graphiti-locomo-t1`, built on another machine
   and scored here.
 - Runs not reported in `docs/final/`: `*-lme_s_raw-seed0-warm` (the October conversion, reported in
   `docs/midterm/`), `hybrid_rerank-lme_s-seed0-warm`, `hybrid_mmr-lme_s-seed0-warm`.

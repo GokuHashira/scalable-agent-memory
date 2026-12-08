@@ -11,6 +11,9 @@ Every table and figure in `docs/final/`, the job that produced it, and the comma
 2. Extract it at the repository root (run directories land in `runs/`). Install `requirements/lock/mem27.txt`.
 3. Run any table command below with `--out <scratch prefix>` and compare, e.g.
    `diff <prefix>.md docs/final/accuracy_locomo_vs_hybrid.md` prints nothing.
+4. For the studies in `docs/studies/`, download `v_runs_release_2026-12-07.tar.gz` from the same release: one
+   folder per run with `answers*.jsonl`, `bundles.jsonl`, `metrics*.json` and, for memory systems,
+   `maintenance.json`; `v_runs/INDEX.md` lists every run with its accuracy and the table that uses it.
 
 ## Frozen setup
 
@@ -65,7 +68,33 @@ with `sbatch --export=ALL` (never inside `--export=`, which splits at commas). E
 | All-Mem, LoCoMo (8B / 20B / 32B) | `[RUN_TAG=gptoss20b\|qwen32b] sbatch --export=ALL scripts/slurm/allmem_gpu.sbatch locomo <reader\|judge\|writer32> test configs/prompts/reader_locomo.txt` |
 | Mem0, LoCoMo | same with `mem0_gpu.sbatch`; the 32B run used `WRITER32_GPU_FRACTION=0.94 MEM0_CONCURRENCY=3 --time=16:00:00` |
 | A-Mem, LoCoMo | `AMEM_ARGS="--temperature 0" sbatch --export=ALL scripts/slurm/amem_gpu.sbatch locomo <writer> test configs/prompts/reader_locomo.txt paper` (writes `amem-*` and `amem_direct-*`) |
+| Graphiti, LoCoMo (`runs/graphiti-locomo-t1`) | see "Graphiti" below |
 | LongMemEval_S subset | the same three jobs with `lme_s_100 reader test configs/prompts/reader.txt` (Mem0 and A-Mem with concurrency 20, `--time=14:00:00`) |
+
+## Graphiti
+
+The reported Graphiti row was built on a 4× RTX A6000 machine with graphiti-core 0.31.2 (Kuzu) and writer
+temperature 1.0, by the adapter and scripts in `experiments/graphiti_locomo/` (`graphiti_kuzu_frozen.py`; four shards with
+`run_graphiti_t1.sh`, one conversation rerun with `run_conv43.sh`; usage in each script's header). It differs from
+`src/mem27/baselines/graphiti_frozen.py` (graphiti-core 0.32, Relate), which did not produce a reported number.
+Scoring, from the repository root:
+
+```bash
+cp runs/graphiti-locomo-t1/bundles.jsonl runs/graphiti-locomo-t1/bundles.original.jsonl
+python scripts/graphiti_entity_ids.py runs/graphiti-locomo-t1/bundles.original.jsonl \
+    runs/graphiti-locomo-t1/bundles.jsonl   # entity ids -> negative indices the reader can parse
+sbatch scripts/slurm/eval_gpu.sbatch locomo configs/prompts/reader_locomo.txt test '' runs/graphiti-locomo-t1
+```
+
+## Second-cluster studies (`docs/studies/`)
+
+The studies (larger writers, 4× budget, poisoning, haystack, read-time methods, LongMemEval_M) ran on a
+second Slurm cluster with the scripts in `experiments/studies/`; its README lists the environment variables
+(`NEXUS_ROOT` and others) and the job for each table. The 4× budget runs use `configs/retrieval_big.yaml`
+(8,192 tokens, 50 items): each memory system is built once at that budget and `experiments/studies/x_merge.py`
+re-packs the same ranking to the standard 2,048 tokens / 20 items; dense is re-packed with
+`scripts/pack_rankings.py --cap 8192 --max-results 50`. Per-question outputs for every run are in the second
+release file (step 4 above).
 
 ## Synthetic stream jobs
 
@@ -84,6 +113,8 @@ STREAM_ARGS="--combo plan=hybrid --combo plan=bounded,ann=hnsw --combo plan=summ
 |---|---|
 | LoCoMo accuracy: dense / hybrid / gold / whole history | 62.7 / 61.5 / 76.9 / 58.0 |
 | Mem0 (8B) vs dense; Mem0 (32B) vs dense | −1.8 [−4.3, +0.8]; +1.9 [−0.7, +4.4] |
+| Graphiti vs dense (LoCoMo) | 56.4; −6.3 [−8.9, −3.6] |
+| A-Mem on LongMemEval_M-20 (20 histories) vs dense | 55.0 vs 70.0; −15.0 [−30.0, 0.0] |
 | LongMemEval_S: BM25 vs hybrid | −8.2 [−12.2, −4.2] |
 | AgentIR rule vs dense, turn recall@20 | LoCoMo −0.095 at 59.1% skipped; LongMemEval_S −0.078 at 53.2% |
 | Summary-first, lazy refresh vs eager | about 49% less work, freshness within 0.2 points |
