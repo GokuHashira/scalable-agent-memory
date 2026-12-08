@@ -18,6 +18,7 @@ Cluster-specific values are placeholders. Set them before running:
 | `NEXUS_HOST` | Cluster login host (used only by `deploy.sh`) |
 | `CONDA_BASE` | Miniconda installation used to build the environments |
 | `HF_CACHE_ROOT` | Large directory for the Hugging Face model cache (gpt-oss-120b) |
+| `SLURM_ACCOUNT` | Slurm account the workers are charged to (`submit.sh`); pass it as `sbatch -A` for the one-off `*.sbatch` jobs |
 
 Every job sources `env_nexus.sh`. `make_tasks_*.sh` writes one task list per experiment group, and
 `worker.sbatch` runs the task lists. [`docs/studies/results/RUN_MANIFEST.md`](../../docs/studies/results/RUN_MANIFEST.md)

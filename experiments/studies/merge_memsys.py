@@ -5,7 +5,7 @@ from the same memory: <history>_k20 for All-Mem, amem_direct-<history> for A-Mem
 runs/<setting>-lme_m_20/{bundles.jsonl, maintenance.json, merge.json}, with cost totals summed over histories
 and per-turn cost recomputed, and lists every history that is missing so it stays in the denominator.
 
-  python merge_memsys.py --runs /fs/.../runs --histories /fs/.../data/lme_m_20_h/histories.txt
+  python merge_memsys.py --runs "$NEXUS_ROOT/runs" --histories "$NEXUS_ROOT/data/lme_m_20_h/histories.txt"
 """
 from __future__ import annotations
 

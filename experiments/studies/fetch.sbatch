@@ -1,6 +1,5 @@
 #!/bin/bash
 #SBATCH --job-name=m27v_fetch
-#SBATCH --account=vulcan-jbhuang
 #SBATCH --partition=vulcan-cpu
 #SBATCH --qos=vulcan-cpu
 #SBATCH --cpus-per-task=4
