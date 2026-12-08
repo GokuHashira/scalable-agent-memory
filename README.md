@@ -1,6 +1,6 @@
-# mem27: Scalable Agent Memory
+# Scalable Agent Memory: Large memory with bounded retrieval and maintenance cost
 
-**Large memory with bounded retrieval and maintenance cost** — CMSC 848N, Fall 2026, Project 27.
+**** CMSC 848N, Fall 2026, Project 27.
 Gokulakannan Sakthivel, Kaousheik Jayakumar, Vinayak Gupta.
 
 An assistant's memory can store raw turns and retrieve them, or call an LLM on every stored turn to extract facts,
