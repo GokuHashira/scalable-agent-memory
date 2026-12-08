@@ -1,6 +1,6 @@
-# mem27: Scalable Agent Memory
+# Scalable Agent Memory: Large memory with bounded retrieval and maintenance cost
 
-**Large memory with bounded retrieval and maintenance cost** — CMSC 848N, Fall 2026, Project 27.
+ CMSC 848N, Fall 2026, Project 27.
 Gokulakannan Sakthivel, Kaousheik Jayakumar, Vinayak Gupta.
 
 An assistant's memory can store raw turns and retrieve them, or call an LLM on every stored turn to extract facts,
@@ -18,34 +18,54 @@ LoCoMo, 1,589 test questions, one frozen setup (embedder Qwen3-Embedding-0.6B, r
 | All-Mem (20-turn budget) | 63.6 / 62.3 / 62.7 | not resolved | about 100 |
 | Mem0 | 60.9 / 60.9 / 64.6 | not resolved | about 9,000 |
 | A-Mem (direct hits) | 56.5 / 53.6 / 52.3 | lower | 1,900–2,700 |
+| Graphiti (Zep's engine) | pending / – / – | pending | about 9,400 |
 
-- **No LLM-maintained memory is resolved above dense retrieval**, at 100–9,000 LLM tokens per stored turn against 0.
+- **No LLM-maintained memory is resolved above dense retrieval**, at 100–9,400 LLM tokens per stored turn against 0,
+  also with a 120B writer or a 4× budget.
+- **Spending the LLM at question time works better:** query expansion plus reranking adds +2.9 on LoCoMo (not
+  significant after correction) and +4.5 [+0.5, +8.5] on LongMemEval questions with million-token histories.
+- **One planted false sentence halves accuracy** (77.1 → 42.8 for dense); Mem0 loses less but is not resolved above
+  dense once poisoned.
 - **Routing:** the AgentIR BM25-margin rule skips 53–59% of query encodings but loses 8–10 points of turn recall.
 - **Scale:** without an LLM, an update costs about 17 ms from 10K to 1M notes; exact search slows from 17.5 to 151 ms
-  per query, HNSW stays near 20 ms. Deferring summary refresh halves maintenance work.
+  per query, HNSW stays near 20 ms; storage is about 5 KB per note. Deferring summary refresh halves maintenance
+  work.
 
 Details and all tables: [`docs/final/`](docs/final/) (start with
-[`memory_systems_results.md`](docs/final/memory_systems_results.md)).
+[`memory_systems_results.md`](docs/final/memory_systems_results.md)) and, for the second-cluster experiments,
+[`docs/studies/README.md`](docs/studies/README.md).
 
-## Quick start (CPU, no GPU or model download)
+## Setup, tests and demo (CPU only, no GPU or model download)
+
+Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-uv sync
-make check                                  # lint, type check, tests
-PYTHONPATH=src:. python scripts/demo.py     # pipeline demo in about a minute
+uv sync                                     # dependencies (pyproject.toml; exact pins in requirements/lock/)
+make test                                   # 214 automated tests, about 80 s
+make check                                  # format, lint and type check
+PYTHONPATH=src:. python scripts/demo.py     # repeatable pipeline demo, about a minute
 ```
 
-## Reproduce
+The demo builds a small dataset, runs BM25, dense, hybrid and All-Mem (stand-in writer), and prints the evidence
+found, recall with intervals and cost per stored turn ([`docs/reproduce/demo.md`](docs/reproduce/demo.md)).
 
-[`REPRODUCE.md`](REPRODUCE.md): every table and figure, the command behind it, and how to recompute all of them
-without a GPU from the per-question results archive (GitHub release `mem27_results_2026-12-03.tar.gz`). Job
-templates: [`cluster/slurm_templates/`](cluster/slurm_templates/README.md). Exact environments: `requirements/lock/`.
+## Configuration and evaluation
+
+- **Configuration:** `configs/` (retrieval budget and plan settings, reader and judge prompts); data sources,
+  checksums and model revisions in [`docs/reproduce/provenance.md`](docs/reproduce/provenance.md).
+- **Reproduce the main results without a GPU:** download `mem27_results_2026-12-03.tar.gz` from the GitHub release,
+  extract it at the repository root, and run the table commands in [`REPRODUCE.md`](REPRODUCE.md); each rebuilt
+  table matches `docs/final/` exactly.
+- **Rerun from scratch on a GPU cluster:** [`REPRODUCE.md`](REPRODUCE.md) gives the job behind every table and
+  figure; job scripts with CPU pre-tests are in [`cluster/slurm_templates/`](cluster/slurm_templates/README.md),
+  compute and run times in [`docs/reproduce/compute.md`](docs/reproduce/compute.md).
 
 ## Limitations
 
-Open-weight models up to 32B (the memory-system papers used GPT-4o-class models, so numbers are not comparable);
+Open-weight models up to 120B (the memory-system papers used GPT-4o-class models, so numbers are not comparable);
 the question is the retrieval query for every system; one seed, with about 1 point of run-to-run noise; the
-LongMemEval_S memory-system comparison uses a 100-question subset; Graphiti is not yet in the results.
+LongMemEval_S memory-system comparison uses a 100-question subset; Graphiti ran on LoCoMo only, on another machine,
+with graphiti-core 0.31.2 and writer temperature 1.0.
 
 ## Other commands (midterm, planner)
 
@@ -64,9 +84,3 @@ query planners and their reference retrievers, `reader/` the vLLM reader, and `o
 headroom analysis. `allmem/` and `graphiti/` hold the external memory-system baselines.
 `scripts/` holds thin CLIs and `scripts/slurm/` the Slurm wrappers. Experiment knobs live in `configs/`. Tests are in
 `tests/`, and run outputs go to `runs/<method>-<dataset>-seed<N>-<cold|warm>/`, which is git-ignored.
-
-## Workstream V on Nexus (Dec 2026)
-
-Runs on UMIACS Nexus, LongMemEval_M, the memory-poisoning and read-time experiments, and all of their
-results: see [`docs/v/FINDINGS.md`](docs/v/FINDINGS.md); result tables are in `docs/v/results/` and the cluster
-scripts in `experiments/nexus/`.

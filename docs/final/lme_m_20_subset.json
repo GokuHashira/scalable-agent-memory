@@ -1,5 +1,5 @@
 {
-  "source": "data/lme_m",
+  "source": "<NEXUS_ROOT>/data/lme_m",
   "split": "test",
   "n": 20,
   "seed": 0,
