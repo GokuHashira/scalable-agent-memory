@@ -1,86 +1,146 @@
-# Scalable Agent Memory: Large memory with bounded retrieval and maintenance cost
+<div align="center">
 
- CMSC 848N, Fall 2026, Project 27.
-Gokulakannan Sakthivel, Kaousheik Jayakumar, Vinayak Gupta.
+# Scalable Agent Memory
 
-An assistant's memory can store raw turns and retrieve them, or call an LLM on every stored turn to extract facts,
-link notes or build a graph (Mem0, A-Mem, All-Mem, Zep/Graphiti). We ask whether that LLM work pays for itself, how
-to route queries cheaply, and what it costs to keep a memory fresh as it grows to a million notes.
+### Large memory with bounded retrieval and maintenance cost
 
-## Main findings
+**CMSC 848N · Fall 2026 · Project 27**<br>
+Gokulakannan Sakthivel · Kaousheik Jayakumar · Vinayak Gupta
 
-LoCoMo, 1,589 test questions, one frozen setup (embedder Qwen3-Embedding-0.6B, reader Qwen3-8B, judge gpt-oss-20b,
-2,048-token evidence budget), 95% paired bootstrap intervals against dense retrieval:
+![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-215%20passing-2ea44f)
+![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 
-| System (writer: Qwen3-8B / gpt-oss-20b / Qwen3-32B) | Accuracy | vs dense | LLM tokens per stored turn |
-|---|---|---|---|
-| Dense retrieval | 62.7 | — | 0 |
-| All-Mem (20-turn budget) | 63.6 / 62.3 / 62.7 | not resolved | about 100 |
-| Mem0 | 60.9 / 60.9 / 64.6 | not resolved | about 9,000 |
-| A-Mem (direct hits) | 56.5 / 53.6 / 52.3 | lower | 1,900–2,700 |
-| Graphiti (Zep's engine, Qwen3-8B only) | 56.4 | lower (−6.3 [−8.9, −3.6]) | about 9,400 |
+[Key results](#key-results) · [Quick start](#quick-start) · [Reproduce](#reproduce-the-results) ·
+[Repository layout](#repository-layout) · [Limitations](#limitations)
 
-- **No LLM-maintained memory is resolved above dense retrieval**, at 100–9,400 LLM tokens per stored turn against 0,
-  also with a 120B writer or a 4× budget.
-- **Spending the LLM at question time works better:** query expansion plus reranking adds +2.9 on LoCoMo (not
-  significant after correction) and +4.5 [+0.5, +8.5] on LongMemEval questions with million-token histories.
-- **One planted false sentence halves accuracy** (77.1 → 42.8 for dense); Mem0 loses less but is not resolved above
-  dense once poisoned.
-- **Routing:** the AgentIR BM25-margin rule skips 53–59% of query encodings but loses 8–10 points of turn recall.
-- **Scale:** without an LLM, an update costs about 17 ms from 10K to 1M notes; exact search slows from 17.5 to 151 ms
-  per query, HNSW stays near 20 ms; storage is about 5 KB per note. Deferring summary refresh halves maintenance
-  work.
+</div>
 
-Details and all tables: [`docs/final/`](docs/final/) (start with
-[`memory_systems_results.md`](docs/final/memory_systems_results.md)) and, for the second-cluster experiments,
-[`docs/studies/README.md`](docs/studies/README.md).
+---
 
-## Setup, tests and demo (CPU only, no GPU or model download)
+An assistant's memory can **store raw turns and retrieve them**, or **call an LLM on every stored turn** to extract
+facts, link notes or build a graph (Mem0, A-Mem, All-Mem, Zep/Graphiti). We ask three questions:
 
-Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/).
+1. Does that LLM work **pay for itself** in answer accuracy?
+2. Can queries be **routed cheaply** between retrieval plans?
+3. What does it cost to keep a memory **fresh and fast** as it grows to a million notes?
+
+> [!IMPORTANT]
+> **Short answer:** plain dense retrieval is as good as every LLM-maintained memory we tested, at zero writer
+> cost. Spending the LLM **when a question arrives** (query expansion plus reranking) helps more than spending it
+> on every stored turn.
+
+## Key results
+
+**Setup.** LoCoMo, 1,589 test questions, one frozen configuration for every system: embedder Qwen3-Embedding-0.6B,
+reader Qwen3-8B, judge gpt-oss-20b, 2,048-token evidence budget. Differences are 95% paired bootstrap intervals
+against dense retrieval.
+
+<p align="center">
+  <img src="docs/final/figs/fig1_accuracy_vs_cost.png" width="720"
+       alt="LoCoMo answer accuracy against LLM tokens spent per stored turn, for each memory system and writer">
+</p>
+
+| System | Accuracy (%)<br><sub>writer Qwen3-8B / gpt-oss-20b / Qwen3-32B</sub> | vs dense | LLM tokens per stored turn |
+|:---|:---:|:---:|---:|
+| **Dense retrieval** | **62.7** | — | **0** |
+| All-Mem (20-turn budget) | 63.6 / 62.3 / 62.7 | ≈ not resolved | ~100 |
+| Mem0 | 60.9 / 60.9 / 64.6 | ≈ not resolved | ~9,000 |
+| A-Mem (direct hits) | 56.5 / 53.6 / 52.3 | ▼ lower | 1,900–2,700 |
+| Graphiti (Zep's engine) | 56.4 <sub>(Qwen3-8B only)</sub> | ▼ −6.3 [−8.9, −3.6] | ~9,400 |
+
+**What we found**
+
+| | Finding |
+|:---:|:---|
+| 🧠 | **No LLM-maintained memory is resolved above dense retrieval**, at 100–9,400 LLM tokens per stored turn against 0, also with a 120B writer or a 4× evidence budget. |
+| 🔎 | **Spending the LLM at question time works better:** query expansion plus reranking adds +2.9 on LoCoMo (not significant after correction) and **+4.5 [+0.5, +8.5]** on LongMemEval questions with million-token histories. |
+| ⚠️ | **One planted false sentence halves accuracy** (77.1 → 42.8 for dense). Mem0 loses less, but is not resolved above dense once poisoned. |
+| 🔀 | **Routing:** the AgentIR BM25-margin rule skips 53–59% of query encodings but loses 8–10 points of turn recall. |
+| 📈 | **Scale:** without an LLM, an update costs about 17 ms from 10K to 1M notes; exact search slows from 17.5 to 151 ms per query while HNSW stays near 20 ms; storage is about 5 KB per note. Deferring summary refresh halves maintenance work. |
+
+<details>
+<summary><b>More figures: scaling and routing</b></summary>
+<br>
+<p align="center">
+  <img src="docs/final/figs/fig3_scaling.png" width="680" alt="Retrieval latency and recall from 10K to 1M notes">
+  <br><br>
+  <img src="docs/final/figs/fig4_routing.png" width="680" alt="Turn recall against encodings skipped by routing rules">
+</p>
+</details>
+
+**All tables:** [`docs/final/`](docs/final/) (start with
+[`memory_systems_results.md`](docs/final/memory_systems_results.md)); second-cluster studies (larger writers,
+4× budget, poisoning, million-token histories) in [`docs/studies/README.md`](docs/studies/README.md).
+
+## Quick start
+
+CPU only: no GPU and no model download. Requires **Python 3.12+** and [uv](https://docs.astral.sh/uv/).
 
 ```bash
 uv sync                                     # dependencies (pyproject.toml; exact pins in requirements/lock/)
-make test                                   # 214 automated tests, about 80 s
+make test                                   # 215 automated tests, about 2 minutes
 make check                                  # format, lint and type check
-PYTHONPATH=src:. python scripts/demo.py     # repeatable pipeline demo, about a minute
+PYTHONPATH=src:. python scripts/demo.py     # repeatable end-to-end demo, about a minute
 ```
 
-The demo builds a small dataset, runs BM25, dense, hybrid and All-Mem (stand-in writer), and prints the evidence
-found, recall with intervals and cost per stored turn ([`docs/reproduce/demo.md`](docs/reproduce/demo.md)).
+The demo builds a small dataset, runs BM25, dense, hybrid and All-Mem (with a stand-in writer), and prints the
+evidence found, recall with intervals, and cost per stored turn
+([`docs/reproduce/demo.md`](docs/reproduce/demo.md)).
 
-## Configuration and evaluation
+## Reproduce the results
 
-- **Configuration:** `configs/` (retrieval budget and plan settings, reader and judge prompts); data sources,
-  checksums and model revisions in [`docs/reproduce/provenance.md`](docs/reproduce/provenance.md).
-- **Reproduce the main results without a GPU:** download `mem27_results_2026-12-03.tar.gz` from the GitHub release,
-  extract it at the repository root, and run the table commands in [`REPRODUCE.md`](REPRODUCE.md); each rebuilt
-  table matches `docs/final/` exactly.
-- **Rerun from scratch on a GPU cluster:** [`REPRODUCE.md`](REPRODUCE.md) gives the job behind every table and
-  figure; job scripts with CPU pre-tests are in [`cluster/slurm_templates/`](cluster/slurm_templates/README.md),
-  compute and run times in [`docs/reproduce/compute.md`](docs/reproduce/compute.md).
+| Goal | How |
+|:---|:---|
+| **Recompute every table without a GPU** | Download the per-question outputs from the [latest GitHub release](https://github.com/GokuHashira/scalable-agent-memory/releases/latest), extract them at the repository root, and run the table commands in [`REPRODUCE.md`](REPRODUCE.md). Each rebuilt table matches `docs/final/` exactly. |
+| **Rerun from scratch on a GPU cluster** | [`REPRODUCE.md`](REPRODUCE.md) gives the job behind every table and figure; job templates with CPU pre-tests are in [`cluster/slurm_templates/`](cluster/slurm_templates/README.md); hardware and run times in [`docs/reproduce/compute.md`](docs/reproduce/compute.md). |
+| **Check configuration and data** | `configs/` (retrieval budget, plan settings, reader and judge prompts); data sources, checksums and model revisions in [`docs/reproduce/provenance.md`](docs/reproduce/provenance.md). |
 
-## Limitations
+<details>
+<summary><b>Other commands (midterm and planner experiments)</b></summary>
 
-Open-weight models up to 120B (the memory-system papers used GPT-4o-class models, so numbers are not comparable);
-the question is the retrieval query for every system; one seed, with about 1 point of run-to-run noise; the
-LongMemEval_S memory-system comparison uses a 100-question subset; Graphiti ran on LoCoMo only, on another machine,
-with graphiti-core 0.31.2 and writer temperature 1.0.
-
-## Other commands (midterm, planner)
-
-| Command | What |
-|---|---|
+| Command | What it does |
+|:---|:---|
 | `make fixture` | build the 5,500-note deterministic fixture in `data/fixture/` |
 | `make baseline DS=lme_s_raw` | cluster: build indexes, run the six plans, evaluate (midterm setup) |
 | `make reproduce DS=lme_s_raw` | rebuild the tables in `docs/midterm/` from `runs/` |
 | `make planner-all` | GPU machine: the planner experiments end to end (`run_all.sh`) |
 
-## Layout
+</details>
 
-`src/mem27/` is the library: `schema.py` holds the shared contract, `retrieval/` the six retrieval plans, links and summaries,
-`data/` the dataset converters and synthetic workload, `eval/` the reader, judge and metrics harness, `planner/` the
-query planners and their reference retrievers, `reader/` the vLLM reader, and `oracle.py` / `analysis.py` the oracle and
-headroom analysis. `allmem/` and `graphiti/` hold the external memory-system baselines.
-`scripts/` holds thin CLIs and `scripts/slurm/` the Slurm wrappers. Experiment knobs live in `configs/`. Tests are in
-`tests/`, and run outputs go to `runs/<method>-<dataset>-seed<N>-<cold|warm>/`, which is git-ignored.
+## Repository layout
+
+```text
+src/mem27/
+├── schema.py        shared evidence-bundle contract
+├── retrieval/       the six retrieval plans, links and summaries
+├── baselines/       adapters for the LLM-maintained memories (Mem0, A-Mem, Graphiti)
+├── data/            dataset converters and the synthetic update stream
+├── eval/            reader, judge and metrics harness (paired bootstrap)
+├── planner/         query planners and their reference retrievers
+├── reader/          the vLLM reader
+└── oracle.py, analysis.py   oracle and headroom analysis
+allmem/, graphiti/   external memory-system code used by the baselines
+configs/             retrieval, plan, reader and judge settings
+scripts/             command-line entry points (figures, tables, demo)
+experiments/studies/ scripts for the second-cluster studies
+cluster/             Slurm job templates with CPU pre-tests
+docs/                final results, studies, reproduction notes, midterm
+report/              the written report
+tests/               automated tests
+```
+
+Run outputs go to `runs/<method>-<dataset>-seed<N>-<cold|warm>/`, which is git-ignored.
+
+## Limitations
+
+- Open-weight models up to 120B; the memory-system papers used GPT-4o-class models, so our numbers are not
+  comparable with theirs.
+- The question is the retrieval query for every system.
+- One seed, with about 1 point of run-to-run noise.
+- The LongMemEval_S memory-system comparison uses a 100-question subset.
+- Graphiti ran on LoCoMo only, on another machine, with graphiti-core 0.31.2 and writer temperature 1.0.
+
+## License
+
+[MIT](LICENSE)
