@@ -59,7 +59,7 @@ The 120B Mem0 run has also finished all ten LoCoMo conversations: −1.0 [−3.5
 
 - **A-Mem recall on M-20** (linked 0.542 vs direct 0.500, the opposite of LoCoMo): I haven't looked at it yet. I'll
   inspect the bundles once the last six M-20 histories are scored; with 14 histories it may be noise.
-- **Zaratan access.** I'm running `chmod -R g+rX` on `/scratch/zt1/project/cmsc848n/user/vinayakg` now. It's
+- **Zaratan access.** I'm running `chmod -R g+rX` on my Zaratan scratch folder now. It's
   going very slowly: the folder has a lot of files (caches and environments), and recursive chmod on Lustre is slow.
   I'll message you when it finishes. If you need something sooner, tell me which run folders and I'll open those
   first.

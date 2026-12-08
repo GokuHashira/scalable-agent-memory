@@ -3,7 +3,7 @@
 #   t_eval.sh <dataset> <prompt> <split> <tag> <run>...
 # >= 40 GB GPU: both servers on the GPU at once. Smaller GPU (A5000 24 GB): reader pass, then judge pass.
 # Same cache names as scripts/eval_runs.py, so a rerun resumes from the response caches.
-source /fs/nexus-projects/megascenesdata/mem27_v/nexus/env_nexus.sh
+source "${MEM27_BASE:?set MEM27_BASE (see site.env.example)}/nexus/env_nexus.sh"
 source $B/nexus/lib.sh
 # gpt-oss-20b returns empty text under tensor parallel on A4000 pairs (sm86): always serve the judge on one GPU
 judge_up() {  # judge_up <port>

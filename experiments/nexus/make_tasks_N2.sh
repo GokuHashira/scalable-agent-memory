@@ -4,7 +4,7 @@
 #      defense's cost on clean data is measured with the same paired questions.
 #   N2 read-time LLM at full LongMemEval_M scale (100 questions, ~475 sessions per history).
 set -euo pipefail
-source /fs/nexus-projects/megascenesdata/mem27_v/nexus/env_nexus.sh
+source "${MEM27_BASE:?set MEM27_BASE (see site.env.example)}/nexus/env_nexus.sh"
 Q=$B/queue
 cp $B/nexus/reader_skeptic.txt $REPO/configs/prompts/reader_skeptic.txt
 add() {

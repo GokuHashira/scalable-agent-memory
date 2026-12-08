@@ -2,7 +2,7 @@
 # Reader + judge for Dec 2 follow-up runs; on a poisoned dataset also judges the same answers against the planted
 # wrong answer (adoption), like t_poison.sh.
 #   t_xeval.sh <dataset> <prompt> <wrong_dataset|-> <run>...
-source /fs/nexus-projects/megascenesdata/mem27_v/nexus/env_nexus.sh
+source "${MEM27_BASE:?set MEM27_BASE (see site.env.example)}/nexus/env_nexus.sh"
 source $B/nexus/lib.sh
 ds=$1 prompt=$2 wrong=$3; shift 3
 bash $B/nexus/t_eval.sh $ds $prompt all '' "$@"

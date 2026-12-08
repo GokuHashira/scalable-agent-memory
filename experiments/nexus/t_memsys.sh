@@ -3,7 +3,7 @@
 # embedder Qwen3-Embedding-0.6B on the same GPU.
 #   t_memsys.sh <mem0|amem|allmem> <history_id>          one history (dataset data/lme_m_20_h/<id>)
 #   t_memsys.sh <mem0|amem|allmem> pack <pack_name>       several histories through one server (data/lme_m_20_packs/<name>)
-source /fs/nexus-projects/megascenesdata/mem27_v/nexus/env_nexus.sh
+source "${MEM27_BASE:?set MEM27_BASE (see site.env.example)}/nexus/env_nexus.sh"
 source $B/nexus/lib.sh
 sys=$1 h=$2 conc=1 ds=data/lme_m_20_h/$2
 if [ "$h" = pack ]; then h=$3; ds=data/lme_m_20_packs/$3; conc=$(wc -l < $ds/histories.txt); fi

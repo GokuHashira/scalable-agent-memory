@@ -3,7 +3,7 @@
 # concurrently (batched), which needs a >= 40 GB GPU (A6000 / L40S / H200). Replaces the one-history 43_ / 44_
 # tasks that have not started.
 set -euo pipefail
-source /fs/nexus-projects/megascenesdata/mem27_v/nexus/env_nexus.sh
+source "${MEM27_BASE:?set MEM27_BASE (see site.env.example)}/nexus/env_nexus.sh"
 Q=$B/queue
 H=$B/data/lme_m_20_h
 P=$B/data/lme_m_20_packs

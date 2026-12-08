@@ -2,7 +2,7 @@
 # Dec 2 evening, review follow-up: dense retrieval at the 4x budget (8,192 tokens / 50 results) on the poisoned
 # LongMemEval_S set, so X1's "Mem0 at 4x budget" row can be compared with dense at the same budget.
 set -euo pipefail
-source /fs/nexus-projects/megascenesdata/mem27_v/nexus/env_nexus.sh
+source "${MEM27_BASE:?set MEM27_BASE (see site.env.example)}/nexus/env_nexus.sh"
 Q=$B/queue
 add() {  # add <name> <gpu_mem_min> <hours> <after...>; body on stdin
   local name=$1.task

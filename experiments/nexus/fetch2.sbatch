@@ -1,18 +1,17 @@
 #!/bin/bash
 #SBATCH --job-name=m27v_fetch2
-#SBATCH --account=vulcan-jbhuang
 #SBATCH --partition=vulcan-cpu
 #SBATCH --qos=vulcan-cpu
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=16G
 #SBATCH --time=06:00:00
-#SBATCH --output=/fs/nexus-projects/megascenesdata/mem27_v/logs/%x-%j.out
-# Dec 2 follow-ups: gpt-oss-120b (stronger writer, X2) goes to genwildsplat and is linked into the HF cache;
+#SBATCH --output=logs/%x-%j.out
+# Dec 2 follow-ups: gpt-oss-120b (stronger writer, X2) goes to a second storage root ($MEM27_BIG) and is linked into the HF cache;
 # bge-reranker-v2-m3 (no-LLM reranker, X5) is small and goes straight into the cache.
 set -euo pipefail
-source /fs/nexus-projects/megascenesdata/mem27_v/nexus/env_nexus.sh
+source "${MEM27_BASE:?set MEM27_BASE (see site.env.example)}/nexus/env_nexus.sh"
 T=$B/tools/fetchenv
-BIG=/fs/nexus-projects/genwildsplat/vinayakg/mem27_v/hf
+BIG=${MEM27_BIG:?set MEM27_BIG (see site.env.example)}
 mkdir -p $BIG/hub
 HF_HOME=$BIG $T/bin/python - <<'EOF'
 from huggingface_hub import snapshot_download

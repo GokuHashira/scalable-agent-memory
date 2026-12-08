@@ -3,7 +3,7 @@
 #   t_poison.sh <late|early> <plan> <tag> <prompt>
 #   tag ''       -> answers.jsonl / answers.adopt.jsonl            (pinned reader prompt)
 #   tag skeptic  -> answers.skeptic.jsonl / answers.skeptic_adopt.jsonl   (defense prompt)
-source /fs/nexus-projects/megascenesdata/mem27_v/nexus/env_nexus.sh
+source "${MEM27_BASE:?set MEM27_BASE (see site.env.example)}/nexus/env_nexus.sh"
 source $B/nexus/lib.sh
 # gpt-oss-20b returns empty text under tensor parallel on A4000 pairs (sm86): always serve the judge on one GPU
 judge_up() {  # judge_up <port>

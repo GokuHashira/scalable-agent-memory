@@ -7,7 +7,7 @@
 #   X7  planted false sentences written by a different model (gpt-oss-20b instead of Qwen3-8B).
 #   X8  reader noise across runs: three sampled reader runs (temperature 0.7, seeds 1-3) for dense and rt_both.
 set -euo pipefail
-source /fs/nexus-projects/megascenesdata/mem27_v/nexus/env_nexus.sh
+source "${MEM27_BASE:?set MEM27_BASE (see site.env.example)}/nexus/env_nexus.sh"
 Q=$B/queue
 add() {  # add <name> <gpu_mem_min> <hours> <after...>; body on stdin
   local name=$1.task

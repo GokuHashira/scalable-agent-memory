@@ -1,7 +1,7 @@
 #!/bin/bash
 # Stage C: V6 failure taxonomy and V7 second judge + spot-check sheet (after the reader / judge passes).
 set -euo pipefail
-source /fs/nexus-projects/megascenesdata/mem27_v/nexus/env_nexus.sh
+source "${MEM27_BASE:?set MEM27_BASE (see site.env.example)}/nexus/env_nexus.sh"
 Q=$B/queue
 add() {
   local name=$1.task

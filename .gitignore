@@ -37,3 +37,5 @@ sbatch_err.txt
 MANIFEST.sha256
 scripts/slurm/
 notes.txt
+# site-specific paths and accounts for experiments/nexus
+experiments/nexus/site.env

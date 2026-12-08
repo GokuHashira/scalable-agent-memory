@@ -3,7 +3,7 @@
 #   N1 haystack-size sweep: the same 100 LongMemEval_M test questions with 0 .. ~500 distractor sessions.
 #   N2 read-time LLM (query expansion / LLM rerank) vs write-time LLM memory, with cost per question.
 set -euo pipefail
-source /fs/nexus-projects/megascenesdata/mem27_v/nexus/env_nexus.sh
+source "${MEM27_BASE:?set MEM27_BASE (see site.env.example)}/nexus/env_nexus.sh"
 Q=$B/queue
 add() {
   local name=$1.task

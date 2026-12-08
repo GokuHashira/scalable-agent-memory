@@ -7,7 +7,7 @@
 #   X3  is the shared budget fair to memory systems? Every X1/X2 build is scored at the frozen budget (2,048
 #       tokens / 20 results) and at 4x (8,192 / 50), against dense retrieval at both budgets.
 set -euo pipefail
-source /fs/nexus-projects/megascenesdata/mem27_v/nexus/env_nexus.sh
+source "${MEM27_BASE:?set MEM27_BASE (see site.env.example)}/nexus/env_nexus.sh"
 Q=$B/queue
 add() {  # add <name> <gpu_mem_min> <hours> <after...>; body on stdin
   local name=$1.task

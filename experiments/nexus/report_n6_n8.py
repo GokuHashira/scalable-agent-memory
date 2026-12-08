@@ -1,10 +1,11 @@
 """Test-split summary of N6 (shrinking), N7 (self-consistency) and N8 (isolate-then-aggregate)."""
 import json
+import os
 from pathlib import Path
 
 import numpy as np
 
-B = Path("/fs/nexus-projects/megascenesdata/mem27_v")
+B = Path(os.environ["MEM27_BASE"])
 R = B / "runs"
 rng = np.random.default_rng(0)
 

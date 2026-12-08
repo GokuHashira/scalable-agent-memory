@@ -6,7 +6,7 @@ import re
 import time
 from datetime import datetime
 
-B = "/fs/nexus-projects/megascenesdata/mem27_v"
+B = os.environ["MEM27_BASE"]
 CALLS = {"mem0": 1.0, "amem": 2.0}
 now = time.time()
 rows = []

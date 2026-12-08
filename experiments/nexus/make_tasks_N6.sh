@@ -2,7 +2,7 @@
 # N6 attention-guided bundle shrinking (+ hybrid-order control), N7 self-consistency across plans,
 # N8 isolate-then-aggregate poisoning defense, N6b adaptive cascade.
 set -euo pipefail
-source /fs/nexus-projects/megascenesdata/mem27_v/nexus/env_nexus.sh
+source "${MEM27_BASE:?set MEM27_BASE (see site.env.example)}/nexus/env_nexus.sh"
 Q=$B/queue
 add() {
   local name=$1.task

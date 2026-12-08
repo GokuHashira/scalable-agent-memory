@@ -1,5 +1,5 @@
-# Source in every job:  source /fs/nexus-projects/megascenesdata/mem27_v/nexus/env_nexus.sh
-# Layout on Nexus (all under megascenesdata, nothing in the 30 GB home):
+# Source in every job:  source "$MEM27_BASE/nexus/env_nexus.sh"   (site values: site.env.example)
+# Layout on Nexus (all under $MEM27_BASE, nothing in the 30 GB home):
 #   $B/repo     clone of GokuHashira/scalable-agent-memory, branch gkdev (contains vgdev)
 #   $B/vgdev    git worktree of vgdev (V's pushed code, untouched)
 #   $B/envs     conda envs: vllm (serving + mem27 pipeline + eval), memsys (Mem0), amem (A-Mem)
@@ -7,7 +7,7 @@
 #   $B/data     converted datasets (repo/data/<name> are symlinks here)
 #   $B/runs     run directories (repo/runs is a symlink here)
 #   $B/logs     Slurm logs
-export B=/fs/nexus-projects/megascenesdata/mem27_v
+export B=${MEM27_BASE:?set MEM27_BASE (see site.env.example)}
 export REPO=$B/repo
 export HF_HOME=$B/hf
 export HUGGINGFACE_HUB_CACHE=$B/hf/hub
@@ -26,7 +26,7 @@ export MKL_NUM_THREADS=1
 export TOKENIZERS_PARALLELISM=false
 export PYTHONUNBUFFERED=1
 export PYTHONPATH="$REPO/src:$REPO${PYTHONPATH:+:$PYTHONPATH}"
-export CONDA_BASE=/fs/vulcan-scratch/vinayakg/miniconda3
+export CONDA_BASE=${CONDA_BASE:?set CONDA_BASE (see site.env.example)}
 PY_MAIN=$B/envs/vllm/bin/python
 PY_MEMSYS=$B/envs/memsys/bin/python
 PY_AMEM=$B/envs/amem/bin/python

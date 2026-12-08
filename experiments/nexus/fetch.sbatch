@@ -1,16 +1,15 @@
 #!/bin/bash
 #SBATCH --job-name=m27v_fetch
-#SBATCH --account=vulcan-jbhuang
 #SBATCH --partition=vulcan-cpu
 #SBATCH --qos=vulcan-cpu
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=16G
 #SBATCH --time=04:00:00
-#SBATCH --output=/fs/nexus-projects/megascenesdata/mem27_v/logs/%x-%j.out
+#SBATCH --output=logs/%x-%j.out
 # Models, LongMemEval (cleaned), LoCoMo, tiktoken encodings. Uses a throwaway venv with huggingface_hub only,
 # so it can run before the big environments exist.
 set -euo pipefail
-source /fs/nexus-projects/megascenesdata/mem27_v/nexus/env_nexus.sh
+source "${MEM27_BASE:?set MEM27_BASE (see site.env.example)}/nexus/env_nexus.sh"
 T=$B/tools/fetchenv
 [ -x $T/bin/python ] || "$CONDA_BASE/bin/python" -m venv $T
 $T/bin/pip install -q "huggingface_hub>=0.25" requests

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Re-judge runs whose cached verdicts are empty (judge on an A4000 pair). Keeps the reader answers.
 #   t_rejudge.sh <dataset> <tag> <run>...
-source /fs/nexus-projects/megascenesdata/mem27_v/nexus/env_nexus.sh
+source "${MEM27_BASE:?set MEM27_BASE (see site.env.example)}/nexus/env_nexus.sh"
 source $B/nexus/lib.sh
 # gpt-oss-20b returns empty text under tensor parallel on A4000 pairs (sm86): always serve the judge on one GPU
 judge_up() {  # judge_up <port>

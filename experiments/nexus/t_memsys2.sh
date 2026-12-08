@@ -3,7 +3,7 @@
 #   t_memsys2.sh <mem0|amem|allmem> <q8b|oss120b> <dataset_dir> <out_dir>
 # Built with configs/retrieval_big.yaml (8,192 tokens / 50 results); the 2,048 / 20 bundles are re-packed later
 # from the same ranking (x_merge.py). Writer temperature 0, served on this task's GPU.
-source /fs/nexus-projects/megascenesdata/mem27_v/nexus/env_nexus.sh
+source "${MEM27_BASE:?set MEM27_BASE (see site.env.example)}/nexus/env_nexus.sh"
 source $B/nexus/lib.sh
 sys=$1 writer=$2 ds=$3 out=$4
 conc=$(wc -l < $ds/histories.txt)

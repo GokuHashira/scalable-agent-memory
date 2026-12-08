@@ -3,7 +3,7 @@
 # LongMemEval_M subset (V8), and reader + judge passes. Writes task files into $B/queue/pending.
 # Re-running only adds tasks that are not already pending / running / done.
 set -euo pipefail
-source /fs/nexus-projects/megascenesdata/mem27_v/nexus/env_nexus.sh
+source "${MEM27_BASE:?set MEM27_BASE (see site.env.example)}/nexus/env_nexus.sh"
 Q=$B/queue; mkdir -p $Q/{pending,running,done,failed}
 LME_M_IDS=$B/results/lme_m_20_ids.txt
 

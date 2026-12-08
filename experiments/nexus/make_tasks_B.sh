@@ -4,7 +4,7 @@
 # Task bodies call t_memsys.sh / t_eval.sh, which pick server settings from the GPU they land on (A5000 24 GB
 # up to H200 141 GB).
 set -euo pipefail
-source /fs/nexus-projects/megascenesdata/mem27_v/nexus/env_nexus.sh
+source "${MEM27_BASE:?set MEM27_BASE (see site.env.example)}/nexus/env_nexus.sh"
 Q=$B/queue
 add() {
   local name=$1.task

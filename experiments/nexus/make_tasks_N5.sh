@@ -2,7 +2,7 @@
 # N2b: read-time compute frontier (LLM rerank depth 10 / 20 / 80; 40 is the existing rt_rerank) on LoCoMo + LME_S.
 # N5:  delete the assistant half of the memory (LongMemEval_S user-only), six plans + reader/judge on three.
 set -euo pipefail
-source /fs/nexus-projects/megascenesdata/mem27_v/nexus/env_nexus.sh
+source "${MEM27_BASE:?set MEM27_BASE (see site.env.example)}/nexus/env_nexus.sh"
 Q=$B/queue
 add() {
   local name=$1.task

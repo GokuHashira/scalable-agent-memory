@@ -1,15 +1,14 @@
 #!/bin/bash
 #SBATCH --job-name=m27v_envs
-#SBATCH --account=vulcan-jbhuang
 #SBATCH --partition=vulcan-cpu
 #SBATCH --qos=vulcan-cpu
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=48G
 #SBATCH --time=06:00:00
-#SBATCH --output=/fs/nexus-projects/megascenesdata/mem27_v/logs/%x-%j.out
+#SBATCH --output=logs/%x-%j.out
 # Builds the three Python environments. Each is a conda prefix with Python 3.12; packages come from PyPI via uv.
 set -euo pipefail
-source /fs/nexus-projects/megascenesdata/mem27_v/nexus/env_nexus.sh
+source "${MEM27_BASE:?set MEM27_BASE (see site.env.example)}/nexus/env_nexus.sh"
 mkdir -p "$PIP_CACHE_DIR" "$UV_CACHE_DIR"
 export UV_LINK_MODE=copy UV_HTTP_TIMEOUT=600
 

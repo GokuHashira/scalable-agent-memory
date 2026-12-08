@@ -2,7 +2,7 @@
 # Login-node watchdog (light: file moves only). Every 2 minutes: requeue failed tasks (at most 3 attempts each;
 # attempts are counted in queue/attempts/<task>), and append queue counts to logs/watchdog.log.
 #   nohup bash watchdog.sh >/dev/null 2>&1 &
-B=/fs/nexus-projects/megascenesdata/mem27_v
+B=${MEM27_BASE:?set MEM27_BASE (see site.env.example)}
 Q=$B/queue
 mkdir -p $Q/attempts
 while true; do

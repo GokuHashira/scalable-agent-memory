@@ -1,10 +1,10 @@
 #!/bin/bash
 # relocate.sh <dest_root> <path relative to $B>...
-# Moves each path from megascenesdata to <dest_root>/mem27_v/<path> and leaves a symlink at the old path, so every
+# Moves each path from $B to <dest_root>/mem27_v/<path> and leaves a symlink at the old path, so every
 # script, task and repo/data/* link keeps working. Copy -> verify file count and size -> swap to symlink -> delete.
 # Only for paths no running task has open (deleting from the login node breaks open NFS files on compute nodes).
 set -euo pipefail
-B=/fs/nexus-projects/megascenesdata/mem27_v
+B=${MEM27_BASE:?set MEM27_BASE (see site.env.example)}
 ROOT=$1; D=$1/mem27_v; shift
 mkdir -p "$D"
 for rel in "$@"; do
@@ -20,4 +20,4 @@ for rel in "$@"; do
   mv "$src" "$src.relocating" && ln -s "$dst" "$src" && rm -rf "$src.relocating"
   echo "$(date '+%F %T') moved $rel ($s1 -> $s2 bytes); $src -> $dst"
 done
-df -h "$ROOT" /fs/nexus-projects/megascenesdata | tail -2
+df -h "$ROOT" $(dirname "$B") | tail -2

@@ -1,7 +1,7 @@
 #!/bin/bash
 # N3b: poisoning dose (the same false sentence in 3 recent sessions) and source (stated by the assistant).
 set -euo pipefail
-source /fs/nexus-projects/megascenesdata/mem27_v/nexus/env_nexus.sh
+source "${MEM27_BASE:?set MEM27_BASE (see site.env.example)}/nexus/env_nexus.sh"
 Q=$B/queue
 add() {
   local name=$1.task

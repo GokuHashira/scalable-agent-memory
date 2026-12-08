@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH --job-name=m27v_wrk
-#SBATCH --output=/fs/nexus-projects/megascenesdata/mem27_v/logs/workers/%x-%j.out
+#SBATCH --output=logs/workers/%x-%j.out
 #SBATCH --signal=B:TERM@300
 #SBATCH --requeue
 # Pull-based GPU worker. Account / partition / QoS / GPUs / time are given on the sbatch command line (submit.sh),
@@ -15,7 +15,7 @@
 # On SIGTERM (time limit or pre-emption) running tasks are killed and put back in pending/; every task is
 # written to resume (LLM response caches, per-history checkpoints, skip-if-exists).
 set -uo pipefail
-source /fs/nexus-projects/megascenesdata/mem27_v/nexus/env_nexus.sh
+source "${MEM27_BASE:?set MEM27_BASE (see site.env.example)}/nexus/env_nexus.sh"
 Q=$B/queue
 mkdir -p $Q/{pending,running,done,failed} $B/logs/tasks $B/logs/workers
 JOB=${SLURM_JOB_ID:-local$$}

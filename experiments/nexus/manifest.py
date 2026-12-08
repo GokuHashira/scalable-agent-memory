@@ -1,7 +1,7 @@
 """Per-run provenance, as the Nov 29 request asks for every rerun: the run directory, the exact command, the commit,
 the models, the hardware, and questions attempted / completed / failed (failures stay in the denominator).
 
-  python manifest.py --B /fs/nexus-projects/megascenesdata/mem27_v   -> results/RUN_MANIFEST.md, run_manifest.json
+  python manifest.py --B "$MEM27_BASE"   -> results/RUN_MANIFEST.md, run_manifest.json
 """
 from __future__ import annotations
 

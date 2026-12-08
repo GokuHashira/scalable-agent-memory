@@ -5,7 +5,7 @@ import json
 import os
 import re
 
-B = "/fs/nexus-projects/megascenesdata/mem27_v"
+B = os.environ["MEM27_BASE"]
 
 print("== item 4: read-time LLM tokens per question (mean prompt / completion / calls)")
 for ds in ("locomo", "lme_s", "lme_m_20", "hay_kall"):

@@ -2,7 +2,7 @@
 # N4: memory-retrieval heads. 05_test_attn (5-question smoke test) -> 63_attn_<ds> extraction -> 64 analysis ->
 # 65 reader + judge on the head-reranked bundles. Names sort before the long 70_/71_ memory-system tasks.
 set -euo pipefail
-source /fs/nexus-projects/megascenesdata/mem27_v/nexus/env_nexus.sh
+source "${MEM27_BASE:?set MEM27_BASE (see site.env.example)}/nexus/env_nexus.sh"
 Q=$B/queue
 add() {
   local name=$1.task
