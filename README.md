@@ -18,17 +18,15 @@ Gokulakannan Sakthivel · Kaousheik Jayakumar · Vinayak Gupta
 
 ---
 
-An assistant's memory can **store raw turns and retrieve them**, or **call an LLM on every stored turn** to extract
-facts, link notes or build a graph (Mem0, A-Mem, All-Mem, Zep/Graphiti). We ask three questions:
+An assistant's memory can store raw turns and retrieve them, or call an LLM on every stored turn to extract facts,
+link notes or build a graph (Mem0, A-Mem, All-Mem, Zep/Graphiti). We ask three questions:
 
-1. Does that LLM work **pay for itself** in answer accuracy?
-2. Can queries be **routed cheaply** between retrieval plans?
-3. What does it cost to keep a memory **fresh and fast** as it grows to a million notes?
+1. Does that LLM work pay for itself in answer accuracy?
+2. Can queries be routed cheaply between retrieval plans?
+3. What does it cost to keep a memory fresh and fast as it grows to a million notes?
 
-> [!IMPORTANT]
-> **Short answer:** plain dense retrieval is as good as every LLM-maintained memory we tested, at zero writer
-> cost. Spending the LLM **when a question arrives** (query expansion plus reranking) helps more than spending it
-> on every stored turn.
+**Summary.** Plain dense retrieval matches every LLM-maintained memory we tested, at zero writer cost. Spending the
+LLM when a question arrives (query expansion plus reranking) helps more than spending it on every stored turn.
 
 ## Key results
 
@@ -44,24 +42,24 @@ against dense retrieval.
 | System | Accuracy (%)<br><sub>writer Qwen3-8B / gpt-oss-20b / Qwen3-32B</sub> | Points vs dense<br><sub>same writers</sub> | Compared with dense | LLM tokens per stored turn |
 |:---|:---:|:---:|:---|---:|
 | **Dense retrieval** | **62.7** | — | baseline | **0** |
-| All-Mem (20-turn budget) | 63.6 / 62.3 / 62.7 | +0.9 / −0.4 / +0.1 | ≈ no significant difference | ~100 |
-| Mem0 | 60.9 / 60.9 / 64.6 | −1.8 / −1.8 / +1.9 | ≈ no significant difference | ~9,000 |
-| A-Mem (direct hits) | 56.5 / 53.6 / 52.3 | −6.2 / −9.1 / −10.4 | ▼ significantly lower | 1,900–2,700 |
-| Graphiti (Zep's engine) | 56.4 <sub>(Qwen3-8B only)</sub> | −6.3 | ▼ significantly lower | ~9,400 |
+| All-Mem (20-turn budget) | 63.6 / 62.3 / 62.7 | +0.9 / −0.4 / +0.1 | no significant difference | ~100 |
+| Mem0 | 60.9 / 60.9 / 64.6 | −1.8 / −1.8 / +1.9 | no significant difference | ~9,000 |
+| A-Mem (direct hits) | 56.5 / 53.6 / 52.3 | −6.2 / −9.1 / −10.4 | significantly lower | 1,900–2,700 |
+| Graphiti (Zep's engine) | 56.4 <sub>(Qwen3-8B only)</sub> | −6.3 | significantly lower | ~9,400 |
 
 <sub>**Significant** = the 95% paired bootstrap interval of the difference excludes zero. Example: Mem0 with Qwen3-32B
 is +1.9 [−0.7, +4.4], which includes zero, so it is not significantly better than dense. All intervals are in
 [`docs/final/memory_systems_results.md`](docs/final/memory_systems_results.md).</sub>
 
-**What we found**
+### Findings
 
-| | Finding |
-|:---:|:---|
-| 🧠 | **No LLM-maintained memory is significantly better than dense retrieval**, at 100–9,400 LLM tokens per stored turn against 0, also with a 120B writer or a 4× evidence budget. |
-| 🔎 | **Spending the LLM at question time works better:** query expansion plus reranking adds +2.9 on LoCoMo (not significant after correction) and **+4.5 [+0.5, +8.5]** on LongMemEval questions with million-token histories. |
-| ⚠️ | **One planted false sentence halves accuracy** (77.1 → 42.8 for dense). Mem0 loses less, but is still not significantly better than dense once poisoned. |
-| 🔀 | **Routing:** the AgentIR BM25-margin rule skips 53–59% of query encodings but loses 8–10 points of turn recall. |
-| 📈 | **Scale:** without an LLM, an update costs about 17 ms from 10K to 1M notes; exact search slows from 17.5 to 151 ms per query while HNSW stays near 20 ms; storage is about 5 KB per note. Deferring summary refresh halves maintenance work. |
+| Area | Result |
+|:---|:---|
+| Write-time LLM memory | No LLM-maintained memory is significantly better than dense retrieval, at 100–9,400 LLM tokens per stored turn against 0, also with a 120B writer or a 4× evidence budget. |
+| Question-time LLM | Query expansion plus reranking adds +2.9 on LoCoMo (not significant after correction) and +4.5 [+0.5, +8.5] on LongMemEval questions with million-token histories. |
+| Robustness | One planted false sentence halves accuracy (77.1 → 42.8 for dense). Mem0 loses less, but is still not significantly better than dense once poisoned. |
+| Routing | The AgentIR BM25-margin rule skips 53–59% of query encodings but loses 8–10 points of turn recall. |
+| Scale and freshness | Without an LLM, an update costs about 17 ms from 10K to 1M notes; exact search slows from 17.5 to 151 ms per query while HNSW stays near 20 ms; storage is about 5 KB per note. Deferring summary refresh halves maintenance work. |
 
 <details>
 <summary><b>More figures: scaling and routing</b></summary>
