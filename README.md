@@ -33,7 +33,7 @@ LoCoMo, 1,589 test questions, one frozen setup (embedder Qwen3-Embedding-0.6B, r
 
 Details and all tables: [`docs/final/`](docs/final/) (start with
 [`memory_systems_results.md`](docs/final/memory_systems_results.md)) and, for the second-cluster experiments,
-[`docs/v/FINDINGS.md`](docs/v/FINDINGS.md).
+[`docs/studies/README.md`](docs/studies/README.md).
 
 ## Setup, tests and demo (CPU only, no GPU or model download)
 
