@@ -1,6 +1,6 @@
 #!/bin/bash
-# Stage A of V's plan: data (V3), reader-free pipelines (V4 + inputs for V6/V7), memory systems on the
-# LongMemEval_M subset (V8), and reader + judge passes. Writes task files into $B/queue/pending.
+# Stage A of the studies plan: data (task 3), reader-free pipelines (task 4 + inputs for tasks 6/7), memory systems
+# on the LongMemEval_M subset (task 8), and reader + judge passes. Writes task files into $B/queue/pending.
 # Re-running only adds tasks that are not already pending / running / done.
 set -euo pipefail
 source $NEXUS_ROOT/nexus/env_nexus.sh
@@ -17,7 +17,7 @@ add() {  # add <name> <gpu_mem_min> <hours> <after> <<body
   echo "added $name"
 }
 
-# ---------- V3: conversions, 20-question LongMemEval_M subset, one dataset per history ----------
+# ---------- task 3: conversions, 20-question LongMemEval_M subset, one dataset per history ----------
 add 00_prep_data 0 2 env_ready <<'EOF'
 mkdir -p $B/data $B/runs $B/results
 for d in lme_m lme_s locomo lme_m_20 lme_m_20_h; do ln -sfn $B/data/$d $REPO/data/$d; done
@@ -48,7 +48,7 @@ for h, hq in by_h.items():
 PY
 EOF
 
-# ---------- V4 (+ inputs for V6 / V7): six plans, reader-free tables ----------
+# ---------- task 4 (+ inputs for tasks 6 / 7): six plans, reader-free tables ----------
 for ds in lme_m_20 lme_s locomo; do
   hrs=2; [ $ds = locomo ] && hrs=1
   add 10_pipeline_$ds 15000 $hrs 00_prep_data <<EOF

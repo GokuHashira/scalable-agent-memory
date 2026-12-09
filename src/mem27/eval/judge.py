@@ -28,7 +28,7 @@ import time
 from pathlib import Path
 
 from mem27.eval.llm import ChatLLM
-from mem27.vschema import Question, iter_jsonl, read_jsonl, write_jsonl
+from mem27.records import Question, iter_jsonl, read_jsonl, write_jsonl
 
 SECTION_RE = re.compile(r"^### (\S+)\n", re.M)
 

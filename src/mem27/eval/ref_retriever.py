@@ -1,4 +1,4 @@
-"""Incremental BM25 reference retriever (V, harness validation only; G's retrievers are the systems).
+"""Incremental BM25 reference retriever (harness validation only; the retrieval plans in mem27.retrieval are the systems).
 
 Implements the §0 Retriever protocol plus apply_update() so stream_eval() and the
 freshness metrics can be tested end to end on CPU.
@@ -15,7 +15,7 @@ import time
 from collections import Counter, defaultdict
 
 from mem27.eval.common import n_tokens, truncate_tokens
-from mem27.vschema import EvidenceBundle, Note, RetrievalRequest
+from mem27.records import EvidenceBundle, Note, RetrievalRequest
 
 TOKEN_RE = re.compile(r"[a-z0-9]+")
 STOP = set("a an the and or of to in on at for with by from as is are was were be been i me my we our you your "

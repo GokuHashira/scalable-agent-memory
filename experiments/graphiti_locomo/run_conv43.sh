@@ -28,6 +28,7 @@ MODEL=Qwen/Qwen3-8B
 REV=b968826d9c46dd6066d109eabc6255188de91218
 OUT=runs/graphiti-locomo-t1
 HIST="${HIST:-conv-43}"
+mkdir -p "$OUT" logs
 
 echo "[$(date)] starting writer on GPU 0 :8000"
 CUDA_VISIBLE_DEVICES=0 "$VLLM" serve "$MODEL" --revision "$REV" --served-model-name "$MODEL" \

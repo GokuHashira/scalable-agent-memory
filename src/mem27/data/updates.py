@@ -24,7 +24,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Iterable, Iterator
 
-from mem27.vschema import EvidenceBundle, Note, Question, RetrievalRequest, iter_jsonl, read_jsonl, session_of, write_jsonl
+from mem27.records import EvidenceBundle, Note, Question, RetrievalRequest, iter_jsonl, read_jsonl, session_of, write_jsonl
 
 NOTE_FIELDS = set(Note.__dataclass_fields__)
 

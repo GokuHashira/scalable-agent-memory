@@ -125,7 +125,7 @@ name, whose value is `<job>`, in the sanitized `latency.json` files.
 
 ## Recompute two tables from the extracted archive
 
-Run from the repository root (branch `gkdev`), with the environment of `requirements/lock/mem27.txt`; no GPU.
+Run from the repository root, with the environment of `requirements/lock/mem27.txt`; no GPU.
 `X` is the extracted archive directory.
 
 ```bash

@@ -18,7 +18,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__file__).resolve().parents[1])]
 
 from scripts.reproduce_table import SHORT, TYPES, to_md  # noqa: E402
-from mem27.vschema import Question, iter_jsonl, read_jsonl  # noqa: E402
+from mem27.records import Question, iter_jsonl, read_jsonl  # noqa: E402
 
 
 def main(argv=None):

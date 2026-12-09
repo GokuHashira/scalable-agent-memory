@@ -4,7 +4,7 @@ Turns the evidence-level study into a QA-level one: for each (question, fixed pl
 feed the plan's retrieved passages to an instruct model, generate an answer, then judge
 it against the gold answer with the same model. Writes an `answers.jsonl` in the shared
 schema ({question_id, plan, answer, judge{correct, judge_model, raw}}) so the oracle can
-be re-run on `correct`-based labels — exactly V's format.
+be re-run on `correct`-based labels — exactly the evaluation pipeline's format.
 
 Run inside the vLLM venv:
   .venv_vllm/bin/python -m mem27.reader.vllm_reader \

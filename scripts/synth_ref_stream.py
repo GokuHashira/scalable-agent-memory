@@ -1,4 +1,4 @@
-"""Streaming freshness on the synthetic workload with V's reference BM25 (CPU only).
+"""Streaming freshness on the synthetic workload with the harness-validation reference BM25 (CPU only).
 
 Variants: plain (no version handling) / vfilter (hide notes closed by explicit
 supersessions) / recency (score x (1 + 0.5 recency)) / vfilter+recency.
@@ -23,7 +23,7 @@ from mem27.data.updates import stream_eval, to_note  # noqa: E402
 from mem27.eval.common import write_json  # noqa: E402
 from mem27.eval.freshness import synth_freshness  # noqa: E402
 from mem27.eval.ref_retriever import RefBM25  # noqa: E402
-from mem27.vschema import RetrievalRequest, iter_jsonl, write_jsonl  # noqa: E402
+from mem27.records import RetrievalRequest, iter_jsonl, write_jsonl  # noqa: E402
 
 VARIANTS = {
     "plain": dict(version_filter="none", recency_boost=0.0),

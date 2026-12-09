@@ -147,7 +147,7 @@ class CountingLLMClient(OpenAIGenericClient):
         super().__init__(config=config, max_tokens=max_tokens, structured_output_mode="json_object")
         self.completion_cap = max_tokens
         # Graphiti's default writer temperature. At temp 0, Qwen3-8B loops on one fact until the
-        # completion cap and graphiti's retries repeat the identical loop (G's review, Dec 5: 2/20
+        # completion cap and graphiti's retries repeat the identical loop (review, Dec 5: 2/20
         # turns failed that way). 1.0 breaks the loop; turns_failed is still reported in maintenance.json.
         self.temperature = 1.0
         self.n_calls = 0
@@ -203,7 +203,7 @@ class CountingLLMClient(OpenAIGenericClient):
 
 
 # --------------------------------------------------------------------------------------------------------------
-# Kuzu / FTS work-arounds for graphiti-core 0.31.2 (see graphiti/run_graphiti.py on slice-k-planner).
+# Kuzu / FTS work-arounds for graphiti-core 0.31.2 (see graphiti/run_graphiti.py).
 # --------------------------------------------------------------------------------------------------------------
 async def _kuzu_exec(driver: KuzuDriver, stmt: str) -> None:
     await driver.client.execute(stmt)

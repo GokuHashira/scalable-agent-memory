@@ -1,4 +1,4 @@
-"""Smoke + correctness tests for Slice K."""
+"""Smoke + correctness tests for the planner."""
 import json
 import os
 

@@ -23,7 +23,7 @@ sys.path[:0] = ["src", "."]
 from mem27.eval.common import NoteIndex, load_prompt  # noqa: E402
 from mem27.eval.llm import ChatLLM  # noqa: E402
 from mem27.eval.reader import build_messages, extract_final  # noqa: E402
-from mem27.vschema import Question, read_jsonl  # noqa: E402
+from mem27.records import Question, read_jsonl  # noqa: E402
 
 AGG = """A question about a person's past conversations was answered separately from {n} different conversation sessions. Each answer only saw one session.
 

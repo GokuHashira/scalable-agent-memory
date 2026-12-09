@@ -2,7 +2,7 @@
 
 ## X1. Does LLM-maintained memory resist one planted false sentence? (LongMemEval_S, 97 histories)
 
-Same 97 questions clean and poisoned (G's 100-question subset minus the three abstention histories). Writer Qwen3-8B. Frozen budget (2,048 tokens, 20 results) unless marked 4x. Adoption = answer judged to match the planted wrong value. Served = the planted turn is in the bundle.
+Same 97 questions clean and poisoned (the 100-question memory-system subset minus the three abstention histories). Writer Qwen3-8B. Frozen budget (2,048 tokens, 20 results) unless marked 4x. Adoption = answer judged to match the planted wrong value. Served = the planted turn is in the bundle.
 
 A-Mem was built on 25 of the histories to finish in time, so every row also gives dense on exactly the same questions.
 

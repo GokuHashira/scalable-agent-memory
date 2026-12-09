@@ -1,6 +1,6 @@
 """Dec 2 follow-ups: datasets and config for the memory-system builds (X1, X2) and the budget check (X3).
 
-  X1  LongMemEval_S, G's 100-question subset (docs/final/lme_s_100_ids.txt), clean and with the planted false
+  X1  LongMemEval_S, the 100-question memory-system subset (docs/final/lme_s_100_ids.txt), clean and with the planted false
       sentence (lme_s_poison_late), in packs of 5 histories -> data/x1_clean_packs/pNN, data/x1_poison_packs/pNN
   X2  LoCoMo, one dataset per conversation -> data/x2_locomo_h/<history_id>
   X3  configs/retrieval_big.yaml: the frozen config with 4x the budget (8,192 tokens, 50 results). Memory systems

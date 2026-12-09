@@ -1,4 +1,4 @@
-# V8: memory systems on LongMemEval_M-20
+# Memory systems on LongMemEval_M-20
 
 20 test questions, one ~5,000-turn history each (96,968 turns in all). Same reader (Qwen3-8B), judge
 (gpt-oss-20b), 2,048-token / 20-result budget as every other row. Writer for the memory systems: Qwen3-8B,

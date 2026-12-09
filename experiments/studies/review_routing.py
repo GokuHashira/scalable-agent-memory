@@ -1,8 +1,8 @@
 """Review point 1: is routing still an open question? AgentIR's BM25-margin rule vs the session-concentration signal,
 on every dataset and memory size we have, at equal turn recall (reader-free) and at equal accuracy.
 
-Uses the cascade reports written by G's pipeline (mem27.retrieval.skip_cascade; thresholds tuned on dev, scored on
-test) and G's signal functions for the accuracy-level check (BM25's answer when the encoder is skipped, dense's
+Uses the cascade reports written by the main pipeline (mem27.retrieval.skip_cascade; thresholds tuned on dev, scored
+on test) and its signal functions for the accuracy-level check (BM25's answer when the encoder is skipped, dense's
 answer otherwise; paired bootstrap against always-dense).
 
   python review_routing.py --runs runs --results results --data data --out results/review_routing.md

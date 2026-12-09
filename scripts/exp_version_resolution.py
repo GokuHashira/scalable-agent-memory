@@ -36,7 +36,7 @@ from mem27.eval.common import fill, fmt_date, write_json  # noqa: E402
 from mem27.eval.freshness import contains  # noqa: E402
 from mem27.eval.llm import ChatLLM  # noqa: E402
 from mem27.eval.reader import QWEN3_NO_THINK, extract_final  # noqa: E402
-from mem27.vschema import iter_jsonl, write_jsonl  # noqa: E402
+from mem27.records import iter_jsonl, write_jsonl  # noqa: E402
 
 CONDS = ["chrono_dates", "shuffled_dates", "shuffled_nodates", "stale_only", "latest_only"]
 ABSTAIN = re.compile(r"not (?:available|mentioned|provided|specified|stated)|no information|cannot (?:be )?determine", re.I)

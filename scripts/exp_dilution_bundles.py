@@ -24,7 +24,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__file__).resolve().parents[1])]
 
 from mem27.eval.common import NoteIndex, collect_env, n_tokens, truncate_tokens, write_json  # noqa: E402
-from mem27.vschema import Question, iter_jsonl, read_jsonl, session_of, write_jsonl  # noqa: E402
+from mem27.records import Question, iter_jsonl, read_jsonl, session_of, write_jsonl  # noqa: E402
 
 CONDITIONS = [  # (name, tier, D tokens, position)
     ("base", None, 0, None),

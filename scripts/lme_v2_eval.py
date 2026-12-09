@@ -1,6 +1,6 @@
 """LongMemEval-V2 Small, text-only: BM25 memory over trajectory notes + official prompts + official scorer.
 
-Memory: per-domain BM25 (rank_bm25 Okapi, same tokenizer as V's reference retrievers) over the notes from
+Memory: per-domain BM25 (rank_bm25 Okapi, same tokenizer as the harness-validation reference retrievers) over the notes from
 scripts/lme_v2_prepare.py; the top notes are packed into the memory context up to a token budget (cl100k).
 Budget 0 = the official no-retrieval baseline. Reader: Qwen3-8B, non-thinking, greedy, with the official
 domain system prompt and the official message layout ("### Memory context:" ... "### Question to answer:"),
@@ -32,8 +32,8 @@ from mem27.eval.common import n_tokens, write_json  # noqa: E402
 from mem27.eval.llm import ChatLLM, resolve_endpoint  # noqa: E402
 from mem27.eval.packing import pack  # noqa: E402
 from mem27.eval.reader import QWEN3_NO_THINK  # noqa: E402
-from mem27.vschema import iter_jsonl, write_jsonl  # noqa: E402
-from scripts.vref_retrieve import tok  # noqa: E402
+from mem27.records import iter_jsonl, write_jsonl  # noqa: E402
+from scripts.harness_ref_retrieve import tok  # noqa: E402
 
 LLM_EVALS = {"llm_abstention_checker", "llm_gotchas_checker"}
 

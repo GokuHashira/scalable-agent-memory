@@ -27,7 +27,7 @@ from pathlib import Path
 import numpy as np
 
 from mem27.eval.common import TOKEN_CAP, collect_env, n_tokens, write_json
-from mem27.vschema import Question, iter_jsonl, read_jsonl, session_of
+from mem27.records import Question, iter_jsonl, read_jsonl, session_of
 
 KS = (5, 10, 20)
 

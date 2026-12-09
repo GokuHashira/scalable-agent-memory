@@ -18,7 +18,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__fil
 from mem27.eval.common import fill, fmt_date  # noqa: E402
 from mem27.eval.judge import extra_body_for, parse_label  # noqa: E402
 from mem27.eval.llm import ChatLLM  # noqa: E402
-from mem27.vschema import Question, iter_jsonl, read_jsonl, write_jsonl  # noqa: E402
+from mem27.records import Question, iter_jsonl, read_jsonl, write_jsonl  # noqa: E402
 
 MAX_CHARS = 3000  # evidence turns can be very long; the changed fact is usually near the start
 

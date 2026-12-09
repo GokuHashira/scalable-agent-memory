@@ -17,7 +17,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__fil
 
 from mem27.eval.common import MAX_RESULTS, TOKEN_CAP, NoteIndex, write_json  # noqa: E402
 from mem27.eval.packing import pack  # noqa: E402
-from mem27.vschema import iter_jsonl, write_jsonl  # noqa: E402
+from mem27.records import iter_jsonl, write_jsonl  # noqa: E402
 
 
 def pack_run(run: Path, data: Path, cap: int, max_results: int, idx: NoteIndex | None = None) -> Path:

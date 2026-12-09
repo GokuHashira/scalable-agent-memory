@@ -21,7 +21,7 @@ import numpy as np
 sys.path[:0] = ["src", ".", "scripts"]
 from mem27.eval.common import NoteIndex  # noqa: E402
 from mem27.eval.packing import pack  # noqa: E402
-from mem27.vschema import write_jsonl  # noqa: E402
+from mem27.records import write_jsonl  # noqa: E402
 
 
 def load(runs: Path, ds: str):

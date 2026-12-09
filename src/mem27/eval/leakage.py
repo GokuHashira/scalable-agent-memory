@@ -1,8 +1,8 @@
-"""Leakage checks (workstream V scope).
+"""Leakage checks (evaluation scope).
 
 no_retrieval: accuracy of the reader with an empty bundle vs the expected chance accuracy
   (synthetic questions carry a per-question `chance`); a binomial test flags parametric answering.
-summaries: for G's summaries.jsonl -- share of questions whose answer string appears in the summary
+summaries: for the retrieval plans' summaries.jsonl -- share of questions whose answer string appears in the summary
   of a NON-gold session of the same history (should be ~0; a high rate means summaries were written
   with knowledge of the questions), and, for context, share of gold-session summaries that keep it.
 
@@ -18,7 +18,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from mem27.eval.freshness import contains, synth_correct
-from mem27.vschema import iter_jsonl
+from mem27.records import iter_jsonl
 
 
 def binom_sf(k: int, n: int, p: float) -> float:

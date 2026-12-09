@@ -28,7 +28,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__fil
 
 from mem27.eval.bootstrap import paired_bootstrap  # noqa: E402
 from mem27.eval.common import write_json  # noqa: E402
-from mem27.vschema import iter_jsonl  # noqa: E402
+from mem27.records import iter_jsonl  # noqa: E402
 
 ABSTAIN_RE = re.compile(r"not (?:available|mentioned|provided|specified|stated)|no information|does not (?:specify|mention)|"
                         r"cannot (?:be )?determine", re.I)

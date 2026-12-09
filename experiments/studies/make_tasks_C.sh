@@ -1,5 +1,5 @@
 #!/bin/bash
-# Stage C: V6 failure taxonomy and V7 second judge + spot-check sheet (after the reader / judge passes).
+# Stage C: failure taxonomy (task 6) and second judge (task 7) + spot-check sheet (after the reader / judge passes).
 set -euo pipefail
 source $NEXUS_ROOT/nexus/env_nexus.sh
 Q=$B/queue
@@ -23,17 +23,17 @@ for ds in locomo lme_s; do
   deps=$(for p in $PLANS; do printf "%s_eval_%s_%s " $n $ds $p; done)
   runs=$(for p in $PLANS; do printf "runs/%s-%s-seed0-warm " $p $ds; done)
   add 61_taxonomy_$ds 0 1 "$deps" <<EOF
-mkdir -p $B/results/v6
+mkdir -p $B/results/taxonomy
 \$PY_MAIN scripts/taxonomy.py --runs $runs --data data/$ds --tag $ds --n-examples 40
-cp runs/_tables/taxonomy_$ds.* $B/results/v6/ 2>/dev/null || true
+cp runs/_tables/taxonomy_$ds.* $B/results/taxonomy/ 2>/dev/null || true
 EOF
 done
 
 deps=$(for p in $PLANS; do printf "22_eval_locomo_%s " $p; done)
 runs=$(for p in $PLANS; do printf "runs/%s-locomo-seed0-warm " $p; done)
-add 62_v7_second_judge_locomo 40000 2 "60_fetch_qwen32b_awq $deps" <<EOF
+add 62_second_judge_locomo 40000 2 "60_fetch_qwen32b_awq $deps" <<EOF
 mem=\$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits -i \${CUDA_VISIBLE_DEVICES:-0} | sed -n 1p)
 url=\$(start_vllm Qwen/Qwen3-32B-AWQ \$SLOT_PORT 0.90 8192)
-\$PY_MAIN $B/nexus/v7_second_judge.py --data data/locomo --runs $runs --endpoint \$url --n 600 --out $B/results/v7
+\$PY_MAIN $B/nexus/second_judge.py --data data/locomo --runs $runs --endpoint \$url --n 600 --out $B/results/second_judge
 EOF
 echo "stage C queued"

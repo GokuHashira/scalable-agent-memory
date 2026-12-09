@@ -1,4 +1,4 @@
-"""Judge spot-check sheet (Slice V §2.5): 20 random dev answers (seed 0) across the Slice V bundles, as an editable
+"""Judge spot-check sheet (data/eval plan §2.5): 20 random dev answers (seed 0) across the retriever-free bundles, as an editable
 markdown table with the judge verdicts, an empty human-label column and an LLM-proposed provisional label.
 
   make:  sample and write the sheet (provisional labels from --llm-labels json {"<plan>|<question_id>": "correct"|"wrong"},
@@ -22,7 +22,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__file__).resolve().parents[1])]
 
-from mem27.vschema import iter_jsonl  # noqa: E402
+from mem27.records import iter_jsonl  # noqa: E402
 
 HDR = ["#", "bundle", "question_id", "type", "question", "gold answer", "model answer", "judge (gpt-oss-20b)",
        "judge 2 (Qwen3-32B)", "human label", "LLM label (provisional)"]
@@ -53,7 +53,7 @@ def make(a) -> None:
     pick = random.Random(a.seed).sample(pool, a.n)
     llm = json.loads(Path(a.llm_labels).read_text()) if a.llm_labels else {}
     lines = [
-        "# Judge spot-check (Slice V): 20 dev answers",
+        "# Judge spot-check: 20 dev answers",
         "",
         f"Sampled with `scripts/judge_spotcheck.py make` (seed {a.seed}) from all dev answers of: "
         + ", ".join(f"`{Path(r).name}`" for r in a.runs) + ".",
@@ -105,7 +105,7 @@ def score(a) -> None:
         Path(a.out).write_text(json.dumps(out, indent=1))
         md = ["| reference labels | labelled rows | agreement with gpt-oss-20b (official) | agreement with Qwen3-32B |",
               "|---|---|---|---|"]
-        for ref, name in (("human label", "human (V)"), ("LLM label (provisional)", "LLM (provisional)")):
+        for ref, name in (("human label", "human"), ("LLM label (provisional)", "LLM (provisional)")):
             r = out[ref]
             cells = [f"{r[j]['agree']} / {r['n_labelled']} ({100 * r[j]['rate']:.0f}%)" if r["n_labelled"] else "– (no labels yet)"
                      for j in ("judge (gpt-oss-20b)", "judge 2 (Qwen3-32B)")]

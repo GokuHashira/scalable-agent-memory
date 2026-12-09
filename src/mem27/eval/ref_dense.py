@@ -18,7 +18,7 @@ import numpy as np
 from mem27.eval.common import n_tokens, truncate_tokens
 from mem27.eval.embed import QUERY_PREFIX, EmbCache
 from mem27.eval.ref_retriever import RefBM25
-from mem27.vschema import EvidenceBundle, Note, RetrievalRequest
+from mem27.records import EvidenceBundle, Note, RetrievalRequest
 
 RRF_K, RRF_DEPTH = 60, 100
 

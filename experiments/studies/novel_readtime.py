@@ -33,8 +33,8 @@ from mem27.eval.common import NoteIndex  # noqa: E402
 from mem27.eval.embed import EmbCache  # noqa: E402
 from mem27.eval.llm import ChatLLM  # noqa: E402
 from mem27.eval.packing import pack  # noqa: E402
-from mem27.vschema import Question, read_jsonl, write_jsonl  # noqa: E402
-from vref_retrieve import rrf, tok  # noqa: E402
+from mem27.records import Question, read_jsonl, write_jsonl  # noqa: E402
+from harness_ref_retrieve import rrf, tok  # noqa: E402
 
 NO_THINK = {"chat_template_kwargs": {"enable_thinking": False}}
 EXPAND = """You help search a person's long chat history with an assistant. Write search queries that would find the past conversation turns needed to answer the question below. Cover different wordings, the specific entities involved, and any sub-facts the answer depends on (for counting or comparison questions, one query per item). Also write a short hypothetical passage, phrased like something the user might have said in a past chat, that would contain the answer.

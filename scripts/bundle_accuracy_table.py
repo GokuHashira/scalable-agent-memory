@@ -1,8 +1,8 @@
-"""Slice V accuracy table: per bundle, accuracy with a single-run percentile-bootstrap 95% CI (10K resamples, seed 0)
+"""Bundle accuracy table: per bundle, accuracy with a single-run percentile-bootstrap 95% CI (10K resamples, seed 0)
 under the official judge and the second judge, mean bundle tokens, and the paired bootstrap delta vs the gold bundle.
 
-  python scripts/slice_v_table.py --runs runs/gold_lme_s runs/random_lme_s runs/fullhist_lme_s_2k runs/fullhist_lme_s_16k \
-      --ref runs/gold_lme_s --split dev --out runs/_tables/slice_v_dev
+  python scripts/bundle_accuracy_table.py --runs runs/gold_lme_s runs/random_lme_s runs/fullhist_lme_s_2k runs/fullhist_lme_s_16k \
+      --ref runs/gold_lme_s --split dev --out runs/_tables/bundle_accuracy_dev
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ import numpy as np
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__file__).resolve().parents[1])]
 
 from mem27.eval.bootstrap import load_rows, paired_bootstrap, single_bootstrap  # noqa: E402
-from mem27.vschema import iter_jsonl  # noqa: E402
+from mem27.records import iter_jsonl  # noqa: E402
 from scripts.reproduce_table import to_md  # noqa: E402
 
 LABEL = {"gold": "gold (answer turns only; reader upper bound)", "random": "random turns, 2,048 tok (floor)",

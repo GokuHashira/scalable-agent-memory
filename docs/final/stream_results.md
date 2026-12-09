@@ -2,21 +2,21 @@
 
 111 runs over 8 dataset(s); encoder: Qwen/Qwen3-Embedding-0.6B. Freshness is in percent over the stream questions whose fact has a superseded version; work is milliseconds per update on the machine that ran the job.
 
-*synth_10k*: 227 scored stream questions; for 115 the latest version is already in the base corpus (fresh under every policy at build time). Latest version arrived shortly before the question: 1 within the last 10, 8 within the last 100, 67 within the last 1000 updates. Only those questions can be changed by a refresh that is deferred for that many updates.
-
-*synth_10k_s1*: 224 scored stream questions; for 124 the latest version is already in the base corpus (fresh under every policy at build time). Latest version arrived shortly before the question: 2 within the last 10, 9 within the last 100, 62 within the last 1000 updates. Only those questions can be changed by a refresh that is deferred for that many updates.
-
-*synth_10k_s2*: 220 scored stream questions; for 112 the latest version is already in the base corpus (fresh under every policy at build time). Latest version arrived shortly before the question: 0 within the last 10, 6 within the last 100, 64 within the last 1000 updates. Only those questions can be changed by a refresh that is deferred for that many updates.
-
-*synth_50k*: 215 scored stream questions; for 112 the latest version is already in the base corpus (fresh under every policy at build time). Latest version arrived shortly before the question: 0 within the last 10, 1 within the last 100, 12 within the last 1000 updates. Only those questions can be changed by a refresh that is deferred for that many updates.
-
 *synth_100k*: 212 scored stream questions; for 102 the latest version is already in the base corpus (fresh under every policy at build time). Latest version arrived shortly before the question: 0 within the last 10, 0 within the last 100, 12 within the last 1000 updates. Only those questions can be changed by a refresh that is deferred for that many updates.
 
 *synth_100k_s1*: 214 scored stream questions; for 105 the latest version is already in the base corpus (fresh under every policy at build time). Latest version arrived shortly before the question: 0 within the last 10, 2 within the last 100, 11 within the last 1000 updates. Only those questions can be changed by a refresh that is deferred for that many updates.
 
 *synth_100k_s2*: 227 scored stream questions; for 122 the latest version is already in the base corpus (fresh under every policy at build time). Latest version arrived shortly before the question: 0 within the last 10, 1 within the last 100, 10 within the last 1000 updates. Only those questions can be changed by a refresh that is deferred for that many updates.
 
+*synth_10k*: 227 scored stream questions; for 115 the latest version is already in the base corpus (fresh under every policy at build time). Latest version arrived shortly before the question: 1 within the last 10, 8 within the last 100, 67 within the last 1000 updates. Only those questions can be changed by a refresh that is deferred for that many updates.
+
+*synth_10k_s1*: 224 scored stream questions; for 124 the latest version is already in the base corpus (fresh under every policy at build time). Latest version arrived shortly before the question: 2 within the last 10, 9 within the last 100, 62 within the last 1000 updates. Only those questions can be changed by a refresh that is deferred for that many updates.
+
+*synth_10k_s2*: 220 scored stream questions; for 112 the latest version is already in the base corpus (fresh under every policy at build time). Latest version arrived shortly before the question: 0 within the last 10, 6 within the last 100, 64 within the last 1000 updates. Only those questions can be changed by a refresh that is deferred for that many updates.
+
 *synth_1m*: 222 scored stream questions; for 121 the latest version is already in the base corpus (fresh under every policy at build time). Latest version arrived shortly before the question: 0 within the last 10, 0 within the last 100, 1 within the last 1000 updates. Only those questions can be changed by a refresh that is deferred for that many updates.
+
+*synth_50k*: 215 scored stream questions; for 112 the latest version is already in the base corpus (fresh under every policy at build time). Latest version arrived shortly before the question: 0 within the last 10, 1 within the last 100, 12 within the last 1000 updates. Only those questions can be changed by a refresh that is deferred for that many updates.
 
 ## 1. Freshness and maintenance work per plan and policy
 

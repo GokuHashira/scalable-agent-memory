@@ -1,21 +1,21 @@
-"""A genuinely-independent reference plan family gi:p0..p5 (planner.md §5).
+"""A genuinely-independent reference plan family indep:p0..p5 (planner.md §5).
 
-Unlike `g_plans.py` (thin aliases that prove the registry swap), this module is a
+Unlike `alias_plans.py` (thin aliases that prove the registry swap), this module is a
 *second, algorithmically-distinct* implementation of the six plan roles. It is still a
-stand-in for G's real classes, but using different internals on purpose: it lets us test
-whether the routing-headroom finding is an artifact of K's exact `ref:p*` retrievers or
+stand-in for the canonical plan classes, but using different internals on purpose: it lets us test
+whether the routing-headroom finding is an artifact of the exact `ref:p*` reference retrievers or
 survives a different plan family (a robustness check).
 
 Each retriever exposes the same contract as the ref retrievers:
     .retrieve(qtext, qvec, index) -> RankedResult(.indices, .scores, .trace)
 
 Distinct choices vs ref:
-  gi:p0  TF-IDF cosine (vs ref BM25)
-  gi:p1  dense + pseudo-relevance feedback (query += top-1 doc, re-rank)
-  gi:p2  linear-weighted hybrid 0.6*dense + 0.4*lexical (vs RRF)
-  gi:p3  centroid-summary coarse-to-fine (session mean emb, vs first/last/longest)
-  gi:p4  kNN-graph traversal with PageRank re-rank (vs cosine re-rank)
-  gi:p5  MMR-diversified hybrid (vs hybrid+traversal)
+  indep:p0  TF-IDF cosine (vs ref BM25)
+  indep:p1  dense + pseudo-relevance feedback (query += top-1 doc, re-rank)
+  indep:p2  linear-weighted hybrid 0.6*dense + 0.4*lexical (vs RRF)
+  indep:p3  centroid-summary coarse-to-fine (session mean emb, vs first/last/longest)
+  indep:p4  kNN-graph traversal with PageRank re-rank (vs cosine re-rank)
+  indep:p5  MMR-diversified hybrid (vs hybrid+traversal)
 """
 from __future__ import annotations
 
@@ -70,20 +70,20 @@ def _norm01(x):
 
 class _GI:
     name = "GI"
-    plan_id = "gi:px"
+    plan_id = "indep:px"
     def retrieve(self, qtext, qvec, index): raise NotImplementedError
 
 
-class GITfidf(_GI):
-    name, plan_id = "GITfidf", "gi:p0"
+class IndepTfidf(_GI):
+    name, plan_id = "IndepTfidf", "indep:p0"
     def retrieve(self, qtext, qvec, index):
         s = _tfidf_scores(index, qtext)
         order = list(np.argsort(-s)[:MAX_RESULTS])
-        return RankedResult(order, [float(s[i]) for i in order], {"impl": "gi", "stage": "tfidf"})
+        return RankedResult(order, [float(s[i]) for i in order], {"impl": "indep", "stage": "tfidf"})
 
 
-class GIDensePRF(_GI):
-    name, plan_id = "GIDensePRF", "gi:p1"
+class IndepDensePRF(_GI):
+    name, plan_id = "IndepDensePRF", "indep:p1"
     def retrieve(self, qtext, qvec, index):
         s = _dense(index, qvec)
         if index.emb is not None and index.n:
@@ -92,24 +92,24 @@ class GIDensePRF(_GI):
             q2 = q2 / (np.linalg.norm(q2) + 1e-9)
             s = _dense(index, q2)
         order = list(np.argsort(-s)[:MAX_RESULTS])
-        return RankedResult(order, [float(s[i]) for i in order], {"impl": "gi", "stage": "dense_prf"})
+        return RankedResult(order, [float(s[i]) for i in order], {"impl": "indep", "stage": "dense_prf"})
 
 
-class GILinearHybrid(_GI):
-    name, plan_id = "GILinearHybrid", "gi:p2"
+class IndepLinearHybrid(_GI):
+    name, plan_id = "IndepLinearHybrid", "indep:p2"
     def retrieve(self, qtext, qvec, index):
         d = _norm01(_dense(index, qvec))
         l = _norm01(_tfidf_scores(index, qtext))
         s = 0.6 * d + 0.4 * l
         order = list(np.argsort(-s)[:MAX_RESULTS])
-        return RankedResult(order, [float(s[i]) for i in order], {"impl": "gi", "stage": "linear_hybrid"})
+        return RankedResult(order, [float(s[i]) for i in order], {"impl": "indep", "stage": "linear_hybrid"})
 
 
-class GICentroidSummary(_GI):
-    name, plan_id = "GICentroidSummary", "gi:p3"
+class IndepCentroidSummary(_GI):
+    name, plan_id = "IndepCentroidSummary", "indep:p3"
     def retrieve(self, qtext, qvec, index):
         if index.emb is None or index.n == 0:
-            return RankedResult([], [], {"impl": "gi", "stage": "centroid", "empty": True})
+            return RankedResult([], [], {"impl": "indep", "stage": "centroid", "empty": True})
         sess_score = {}
         for sid, members in index._sess_members.items():
             c = index.emb[members].mean(axis=0)
@@ -124,14 +124,14 @@ class GICentroidSummary(_GI):
         sc = index.emb[cand] @ qvec
         order = [cand[j] for j in np.argsort(-sc)[:MAX_RESULTS]]
         return RankedResult(order, [float(index.emb[i] @ qvec) for i in order],
-                            {"impl": "gi", "stage": "centroid_summary"})
+                            {"impl": "indep", "stage": "centroid_summary"})
 
 
-class GIPageRankTraversal(_GI):
-    name, plan_id = "GIPageRankTraversal", "gi:p4"
+class IndepPageRankTraversal(_GI):
+    name, plan_id = "IndepPageRankTraversal", "indep:p4"
     def retrieve(self, qtext, qvec, index):
         if index.emb is None or index.n == 0:
-            return RankedResult([], [], {"impl": "gi", "stage": "pagerank", "empty": True})
+            return RankedResult([], [], {"impl": "indep", "stage": "pagerank", "empty": True})
         n = index.n
         nb = index.neighbors(5)
         # build sparse-ish adjacency (kNN graph), personalized PR toward query sim
@@ -153,15 +153,15 @@ class GIPageRankTraversal(_GI):
             pr = nxt + contrib
             pr /= pr.sum() + 1e-9
         order = list(np.argsort(-pr)[:MAX_RESULTS])
-        return RankedResult(order, [float(pr[i]) for i in order], {"impl": "gi", "stage": "pagerank"})
+        return RankedResult(order, [float(pr[i]) for i in order], {"impl": "indep", "stage": "pagerank"})
 
 
-class GIMMRHybrid(_GI):
-    name, plan_id = "GIMMRHybrid", "gi:p5"
+class IndepMMRHybrid(_GI):
+    name, plan_id = "IndepMMRHybrid", "indep:p5"
     LAMBDA = 0.7
     def retrieve(self, qtext, qvec, index):
         if index.emb is None or index.n == 0:
-            return RankedResult([], [], {"impl": "gi", "stage": "mmr", "empty": True})
+            return RankedResult([], [], {"impl": "indep", "stage": "mmr", "empty": True})
         rel = 0.6 * _norm01(_dense(index, qvec)) + 0.4 * _norm01(_tfidf_scores(index, qtext))
         pool = list(np.argsort(-rel)[:100])
         selected, sel_scores = [], []
@@ -178,20 +178,20 @@ class GIMMRHybrid(_GI):
             selected.append(best)
             sel_scores.append(float(rel[best]))
             pool.remove(best)
-        return RankedResult(selected, sel_scores, {"impl": "gi", "stage": "mmr_hybrid"})
+        return RankedResult(selected, sel_scores, {"impl": "indep", "stage": "mmr_hybrid"})
 
 
-GI_CLASSES = [GITfidf, GIDensePRF, GILinearHybrid, GICentroidSummary,
-              GIPageRankTraversal, GIMMRHybrid]
+INDEP_CLASSES = [IndepTfidf, IndepDensePRF, IndepLinearHybrid, IndepCentroidSummary,
+              IndepPageRankTraversal, IndepMMRHybrid]
 
 
-def register_gi(as_ref: bool = False):
-    """Register gi:p0..p5. If as_ref, ALSO alias onto ref:pK so oracle/run_plan
+def register_indep(as_ref: bool = False):
+    """Register indep:p0..p5. If as_ref, ALSO alias onto ref:pK so oracle/run_plan
     (which iterate FIXED_PLANS) run on this independent family unchanged."""
     from mem27 import registry
     from mem27.planner import ref_retrievers  # ensure neighbors()/emb available
     ids = []
-    for cls in GI_CLASSES:
+    for cls in INDEP_CLASSES:
         inst = cls()
         registry.register(cls.plan_id, inst)
         ids.append(cls.plan_id)

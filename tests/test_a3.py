@@ -4,7 +4,7 @@ Covers: (a) the router trains on dev and predicts valid fixed-plan ids;
 (b) eval_a3 writes a 400-row a3 bundle file; (c) a3's test turn-hit@5 is not
 much worse than the best single fixed plan (routing sanity bound).
 
-These use the cached Slice-K data / ref-plan bundles already in the repo.
+These use the cached planner reference data / ref-plan bundles already in the repo.
 """
 import json
 import os
@@ -23,7 +23,7 @@ DATA = os.environ.get("K_DATA", "data/lme_s_k")
 RUN_DIRS = [f"runs/ref_p{i}_lme_s_k_seed0_warm" for i in range(6)]
 _have_data = os.path.exists(os.path.join(DATA, "questions.jsonl")) and all(
     os.path.exists(os.path.join(d, "bundles.jsonl")) for d in RUN_DIRS)
-pytestmark = pytest.mark.skipif(not _have_data, reason="Slice-K data / ref runs absent")
+pytestmark = pytest.mark.skipif(not _have_data, reason="planner reference data / ref runs absent")
 
 
 @pytest.fixture(scope="module")

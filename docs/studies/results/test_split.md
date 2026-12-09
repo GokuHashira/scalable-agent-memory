@@ -28,7 +28,7 @@ Reference: `dense-locomo-seed0-warm` (test split, n = 1589)
 | one_hop-locomo-seed0-warm | 1589 | 63.3 | +0.9 [-1.3, +3.1] | 0.755 | 0.620 |
 | summary_first-locomo-seed0-warm | 1589 | 44.9 | -17.5 [-20.3, -14.6] | 0.412 | 0.383 |
 
-### V2 reference retrievers on Qwen3 (LongMemEval_S)
+### Harness-validation reference retrievers (vref) on Qwen3 (LongMemEval_S)
 
 Reference: `dense-lme_s-seed0-warm` (test split, n = 400)
 

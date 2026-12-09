@@ -1,4 +1,4 @@
-"""All-Mem on the frozen setup: K's from-paper reimplementation (allmem/allmem.py) with the project's embedder,
+"""All-Mem on the frozen setup: our from-paper reimplementation (allmem/allmem.py) with the project's embedder,
 a counted writer LLM, full histories, and evidence bundles in the shared contract.
 
 What changes relative to allmem/run_allmem.py, and nothing else:
@@ -129,7 +129,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     parser.add_argument("--fake-llm", action="store_true", help="no server: every LLM reply is '{}' (tests)")
     parser.add_argument("--encoder", default="model", choices=["model", "stub"])
     parser.add_argument("--config", default="configs/retrieval.yaml")
-    parser.add_argument("--batch-size", type=int, default=12, help="turns per diagnosis call (K's default)")
+    parser.add_argument("--batch-size", type=int, default=12, help="turns per diagnosis call (the reimplementation's default)")
     parser.add_argument("--concurrency", type=int, default=5, help="histories built in parallel")
     parser.add_argument("--limit-histories", type=int, default=None)
     args = parser.parse_args(argv)

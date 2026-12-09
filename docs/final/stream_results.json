@@ -14231,50 +14231,6 @@
   ],
   "exposure": [
     {
-      "dataset": "synth_10k",
-      "n_updates": 4532,
-      "n_scored_questions": 227,
-      "gold_only_in_base_corpus": 115,
-      "gold_within_last_updates": {
-        "10": 1,
-        "100": 8,
-        "1000": 67
-      }
-    },
-    {
-      "dataset": "synth_10k_s1",
-      "n_updates": 4548,
-      "n_scored_questions": 224,
-      "gold_only_in_base_corpus": 124,
-      "gold_within_last_updates": {
-        "10": 2,
-        "100": 9,
-        "1000": 62
-      }
-    },
-    {
-      "dataset": "synth_10k_s2",
-      "n_updates": 4634,
-      "n_scored_questions": 220,
-      "gold_only_in_base_corpus": 112,
-      "gold_within_last_updates": {
-        "10": 0,
-        "100": 6,
-        "1000": 64
-      }
-    },
-    {
-      "dataset": "synth_50k",
-      "n_updates": 22829,
-      "n_scored_questions": 215,
-      "gold_only_in_base_corpus": 112,
-      "gold_within_last_updates": {
-        "10": 0,
-        "100": 1,
-        "1000": 12
-      }
-    },
-    {
       "dataset": "synth_100k",
       "n_updates": 45510,
       "n_scored_questions": 212,
@@ -14308,6 +14264,39 @@
       }
     },
     {
+      "dataset": "synth_10k",
+      "n_updates": 4532,
+      "n_scored_questions": 227,
+      "gold_only_in_base_corpus": 115,
+      "gold_within_last_updates": {
+        "10": 1,
+        "100": 8,
+        "1000": 67
+      }
+    },
+    {
+      "dataset": "synth_10k_s1",
+      "n_updates": 4548,
+      "n_scored_questions": 224,
+      "gold_only_in_base_corpus": 124,
+      "gold_within_last_updates": {
+        "10": 2,
+        "100": 9,
+        "1000": 62
+      }
+    },
+    {
+      "dataset": "synth_10k_s2",
+      "n_updates": 4634,
+      "n_scored_questions": 220,
+      "gold_only_in_base_corpus": 112,
+      "gold_within_last_updates": {
+        "10": 0,
+        "100": 6,
+        "1000": 64
+      }
+    },
+    {
       "dataset": "synth_1m",
       "n_updates": 455644,
       "n_scored_questions": 222,
@@ -14316,6 +14305,17 @@
         "10": 0,
         "100": 0,
         "1000": 1
+      }
+    },
+    {
+      "dataset": "synth_50k",
+      "n_updates": 22829,
+      "n_scored_questions": 215,
+      "gold_only_in_base_corpus": 112,
+      "gold_within_last_updates": {
+        "10": 0,
+        "100": 1,
+        "1000": 12
       }
     }
   ]

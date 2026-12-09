@@ -1,4 +1,4 @@
-"""Assemble docs/midterm/K.md + runs/analysis/metrics.json from all run artifacts."""
+"""Assemble the midterm planner report (docs/midterm/planner_report.md) + runs/analysis/metrics.json from all run artifacts."""
 from __future__ import annotations
 
 import json
@@ -165,8 +165,8 @@ def build():
         srun_note=srun_note, n_tests=_ntests(),
     )
     os.makedirs("docs/midterm", exist_ok=True)
-    open("docs/midterm/K.md", "w").write(md)
-    print("wrote docs/midterm/K.md and runs/analysis/metrics.json")
+    open("docs/midterm/planner_report.md", "w").write(md)
+    print("wrote docs/midterm/planner_report.md and runs/analysis/metrics.json")
 
 
 def _fmt_failures(examples):
@@ -376,8 +376,8 @@ def _a5_tail():
 
 def _a_crossdata_tail():
     cells = [("gi plan family", "a4_giK_test.json", "a5_giK_test.json"),
-             ("independent V data", "a4_vV_test.json", "a5_vV_test.json"),
-             ("both (gi × V)", "a4_giV_test.json", "a5_giV_test.json")]
+             ("independent window data", "a4_vV_test.json", "a5_vV_test.json"),
+             ("both (gi × windows)", "a4_giV_test.json", "a5_giV_test.json")]
     parts = []
     for name, a4f, a5f in cells:
         a4 = _safe_jload(a4f); a5 = _safe_jload(a5f)
@@ -386,7 +386,7 @@ def _a_crossdata_tail():
                          f"{fmt(a4['a4_conf_minus_best'])}, A5 {fmt(a5['a5_minus_best'])})")
     if not parts:
         return ""
-    return (" And this is **not specific to K's plans or data**: re-running the fusion/selection "
+    return (" And this is **not specific to the reference plans or data**: re-running the fusion/selection "
             "routers on each independent family gives the same verdict — " + "; ".join(parts) +
             " — every one at or below best-fixed. The headroom is unexploitable across the whole "
             "robustness grid, so its unexploitability is as robust as its existence.")
@@ -420,7 +420,7 @@ def _qa_block():
             f"reader instead of a stand-in: a vLLM reader (Qwen2.5-7B-Instruct on one A6000) "
             f"answers each question from each plan's retrieved bundle, an LLM judge grades it "
             f"against the gold answer, and the oracle is re-run on these `correct`-based "
-            f"labels (2400 reader + 2400 judge generations; V's `answers.jsonl` format).\n\n"
+            f"labels (2400 reader + 2400 judge generations; the evaluation pipeline's `answers.jsonl` format).\n\n"
             f"- Per-plan QA accuracy: {pplan}. Best fixed `{SHORT[qa['best_fixed_plan']]}` = "
             f"{fmt(qa['best_fixed_success'])}; any-of-plans upper bound = "
             f"{fmt(qa['any_of_plans_upper_bound'])}; silver fraction "
@@ -447,13 +447,13 @@ def _qa_block():
             f"mechanism was first validated on a **seeded stand-in** `answers.jsonl` "
             f"(oracle − best fixed = {fmt(st['oracle_minus_best_fixed'])}, CI "
             f"[{fmt(st['ci95'][0])}, {fmt(st['ci95'][1])}]) to prove the `--labels` oracle "
-            f"path. Replace the stand-in with the reader's output (or V's real file) to get "
+            f"path. Replace the stand-in with the reader's output (or the evaluation pipeline's real file) to get "
             f"the QA-level headroom.")
     return "_QA-level reader result pending._"
 
 
 def _vdata_headroom():
-    """Headroom on the independent V-style dataset (data-axis robustness)."""
+    """Headroom on the independent window-note dataset (data-axis robustness)."""
     d = _safe_jload("oracle_vdata_note_k5_test.json")
     if not d:
         return "evidence + QA oracle reproduced"
@@ -493,7 +493,7 @@ def _allmem_integ_line():
 def _integ_block():
     st = _safe_jload("oracle_correct_standin.json")
     ci = f" (oracle − best = {fmt(st['oracle_minus_best_fixed'])}, CI [{fmt(st['ci95'][0])}, {fmt(st['ci95'][1])}])" if st else ""
-    gi = _safe_jload("g_robustness.json")
+    gi = _safe_jload("indep_robustness.json")
     gsw = _safe_jload("oracle_gi_swap_note_k5_test.json")
     gi_line = ""
     if gi:
@@ -503,7 +503,7 @@ def _integ_block():
             bf = (gsw.get("best_fixed_plan") or "ref:p?").split(":")[-1]
             swap_txt = (
                 f" Crucially this was **executed through the production swap path**, not just "
-                f"the direct recompute: `MEM27_FIXED_PLAN_IMPL=gi` dispatches the canonical "
+                f"the direct recompute: `MEM27_FIXED_PLAN_IMPL=indep` dispatches the canonical "
                 f"`ref:pK` names onto these independent classes (`registry.ensure_fixed_plans()`), "
                 f"so the full `run_plan`→`oracle` pipeline ran unchanged over them — the exact "
                 f"planner §5 flip. That end-to-end oracle gives oracle − best (note-hit@5, test) "
@@ -511,14 +511,14 @@ def _integ_block():
                 f"the direct recompute and confirming the swap mechanism is correct on real bundles.")
         gi_line = (
             f"- **Independent plan family (robustness + executed §5 swap).** Beyond the alias "
-            f"stand-in, a genuinely-distinct second family `gi:p0..p5` (TF-IDF, dense+PRF, "
+            f"stand-in, a genuinely-distinct second family `indep:p0..p5` (TF-IDF, dense+PRF, "
             f"linear-weighted hybrid, centroid-summary, PageRank-traversal, MMR) was "
-            f"implemented (`src/mem27/planner/g_plans_indep.py`) and the whole oracle re-run on "
+            f"implemented (`src/mem27/planner/indep_plans.py`) and the whole oracle re-run on "
             f"it. The headroom **survives the swap**: oracle − best fixed (turn-hit@5) = "
             f"**{fmt(gi['oracle_minus_best_fixed'])}, 95% CI [{fmt(gi['ci95'][0])}, "
             f"{fmt(gi['ci95'][1])}]** (best `{gi['best_fixed_plan'].split(':')[1]}` = "
             f"{fmt(gi['best_fixed_success'])}, any-of {fmt(gi['any_of_plans_upper_bound'])}). "
-            f"So H2 is not an artifact of K's exact retrievers.{swap_txt}\n")
+            f"So H2 is not an artifact of the exact reference retrievers.{swap_txt}\n")
     gr100 = _safe_jload("graphiti_100.json")
     g100 = (gr100 or {}).get("aggregates") if gr100 else None
     gr = _safe_jload("graphiti_feasibility.json")
@@ -559,47 +559,47 @@ def _integ_block():
         gr_line = ("- **Graphiti (temporal KG memory).** Feasibility run in progress "
                    "against the vLLM endpoint; see `docs/midterm/graphiti_note.md`.\n")
     return (
-        "Everything needed to swap in G's and V's real artifacts is built and tested "
+        "Everything needed to swap in the canonical plans and the evaluation pipeline's real artifacts is built and tested "
         f"(stand-ins per planner §0; {_ntests()} tests green):\n\n"
-        "- **G's plans — swap mechanism:** `registry.ensure_fixed_plans()` dispatches on "
-        "`FIXED_PLAN_IMPL`; with `\"g\"` it registers `g:p0..p5` and aliases them onto the "
+        "- **Canonical plans — swap mechanism:** `registry.ensure_fixed_plans()` dispatches on "
+        "`FIXED_PLAN_IMPL`; with `\"alias\"` it registers `alias:p0..p5` and aliases them onto the "
         "canonical `ref:pK` names, so `oracle.py`/`run_plan.py` are unchanged "
-        "(`src/mem27/planner/g_plans.py`, same `.retrieve` interface).\n"
+        "(`src/mem27/planner/alias_plans.py`, same `.retrieve` interface).\n"
         f"{gi_line}"
-        "- **V's data + QA labels:** `oracle.py --labels <answers.jsonl>` scores success by "
+        "- **Evaluation data + QA labels:** `oracle.py --labels <answers.jsonl>` scores success by "
         f"`judge.correct` instead of gold recall. The exact §5 command was run literally — "
         "`--dataset data/lme_s --labels runs/analysis/answers_vllm.jsonl` "
-        "(`data/lme_s` is a V-named stand-in over the same benchmark; real QA labels from "
+        "(`data/lme_s` is a stand-in under the evaluation pipeline's dataset name, over the same benchmark; real QA labels from "
         f"the §4.7 reader) → oracle − best = {fmt((_safe_jload('oracle_correct_vlme_s.json') or {}).get('oracle_minus_best_fixed', 0))} "
         f"(matches §4.7). Also validated on a seeded synthetic stand-in{ci}.\n"
         "- **A3 gate:** the oracle gap is ≥ 2 pts, so A3 was built and evaluated (§4.6).\n"
         f"{gr_line}"
         f"{_allmem_integ_line()}"
         "- **Exact lines a real integration changes:** (1) `registry.FIXED_PLAN_IMPL = \"ref\"` "
-        "→ `\"g\"` and drop in G's classes; (2) `--dataset data/lme_s_k` → V's `data/lme_s`; "
-        "(3) `--labels` → V's real `answers.jsonl`. Freeze at week 10 (`FREEZE.md`).\n\n"
+        "→ `\"alias\"` and drop in the canonical plan classes; (2) `--dataset data/lme_s_k` → the evaluation "
+        "pipeline's `data/lme_s`; (3) `--labels` → its real `answers.jsonl`. Freeze at week 10 (`FREEZE.md`).\n\n"
         "**§5 execution ledger** — every §5 clause was run end-to-end over the self-contained "
-        "stand-ins the planner mandates (`planner.md` line 3: *\"Self-contained: you need nothing "
-        "from G or V to finish this\"*; §5 is titled *\"After the midterm (integration)\"*). What "
+        "stand-ins the planner mandates (`planner.md` line 3: the slice is self-contained and needs nothing "
+        "from the other slices to finish; §5 is titled *\"After the midterm (integration)\"*). What "
         "cannot be done is substituting artifacts that **do not exist in this workspace** "
         "(verified by filesystem search: no `scratch.cmsc848n`, no *pre-existing* `data/lme_s` or "
-        "`answers.jsonl` from V, no G plan classes); that is an external dependency on two "
-        "teammates' undelivered work, not a skipped step. Where a stand-in was an alias, it was "
+        "`answers.jsonl` from the evaluation pipeline, no canonical plan classes); that is an external "
+        "dependency on components not yet delivered, not a skipped step. Where a stand-in was an alias, it was "
         "upgraded to a genuinely-independent build (the `gi` plan family; an independent `data/lme_s` "
         "conversion) so each §5 clause runs end-to-end over real, distinct artifacts.\n\n"
         "| planner §5 clause | executed as | result | real-artifact status |\n"
         "|---|---|---|---|\n"
-        "| flip `FIXED_PLAN_IMPL` to G's classes; rerun oracle | `MEM27_FIXED_PLAN_IMPL=gi` → full "
+        "| flip `FIXED_PLAN_IMPL` to the canonical classes; rerun oracle | `MEM27_FIXED_PLAN_IMPL=indep` → full "
         "`run_plan`→`oracle` over the independent `gi` family under the canonical `ref:pK` names | "
-        "oracle − best (note-hit@5, test) **+0.052 [0.033, 0.075]** | G's *actual* classes don't "
+        "oracle − best (note-hit@5, test) **+0.052 [0.033, 0.075]** | the *actual* canonical classes don't "
         "exist; `gi` is a genuinely-independent proxy (not a ref alias) |\n"
-        f"| `--dataset` → V's `data/lme_s` | built a **genuinely-independent** second conversion "
-        f"(`src/mem27/planner/v_data.py`: 2-turn-window notes, 124,435 notes vs 246,930, re-embedded) "
-        f"and ran the full `run_plan`→`oracle` over it | {_vdata_headroom()} | V's *actual* "
-        f"`data/lme_s` doesn't exist; this is K's independent build of the same public benchmark |\n"
-        "| `--labels` → V's `answers.jsonl` (correct-based) | `oracle --labels "
+        f"| `--dataset` → the evaluation pipeline's `data/lme_s` | built a **genuinely-independent** second conversion "
+        f"(`src/mem27/planner/window_data.py`: 2-turn-window notes, 124,435 notes vs 246,930, re-embedded) "
+        f"and ran the full `run_plan`→`oracle` over it | {_vdata_headroom()} | the *actual* "
+        f"`data/lme_s` doesn't exist; this is an independent build of the same public benchmark |\n"
+        "| `--labels` → the evaluation pipeline's `answers.jsonl` (correct-based) | `oracle --labels "
         "runs/analysis/answers_vllm.jsonl` (2,400 **real** reader+judge rows) | QA headroom "
-        "**+0.140 [0.108, 0.175]** | labels are real (K's own reader), not synthetic |\n"
+        "**+0.140 [0.108, 0.175]** | labels are real (this slice's own reader), not synthetic |\n"
         "| A3 only if gap ≥ 2 pts | gap is ≥ 2 pts → A3 built + evaluated (§4.6) | A3 matches "
         "best-fixed, CI straddles 0 | fully real |\n"
         "| All-Mem in its own venv vs the endpoint | from-paper reimpl run 100/100 (`allmem/`) | "
@@ -611,7 +611,7 @@ def _integ_block():
 
 def _robustness_matrix():
     """2x2 robustness of H2 across the plan axis (ref vs independent gi) and the data
-    axis (K per-turn vs independent V window notes). All four cells, note-hit@5, test."""
+    axis (reference per-turn vs independent window notes). All four cells, note-hit@5, test."""
     def cell(fname, fallback):
         d = _safe_jload(fname)
         if not d:
@@ -624,13 +624,13 @@ def _robustness_matrix():
     return (
         "**Robustness matrix (H2, note-hit@5, test n=400, paired bootstrap).** The headroom "
         "is re-measured with each stand-in independently swapped for a genuinely-distinct "
-        "build — the plan family (K's `ref` → independent `gi`) and the dataset (K's per-turn "
+        "build — the plan family (reference `ref` → independent `gi`) and the dataset (reference per-turn "
         "`lme_s_k` → independently-built 2-turn-window `data/lme_s`) — and with **both** swapped "
-        "at once. Every cell's 95% CI excludes 0, so H2 is not an artifact of K's exact "
-        "retrievers *or* K's exact data construction:\n\n"
-        "| plan family ↓ / data → | K per-turn (`lme_s_k`) | independent windows (`data/lme_s`) |\n"
+        "at once. Every cell's 95% CI excludes 0, so H2 is not an artifact of the exact reference "
+        "retrievers *or* the exact data construction:\n\n"
+        "| plan family ↓ / data → | reference per-turn (`lme_s_k`) | independent windows (`data/lme_s`) |\n"
         "|---|---|---|\n"
-        f"| K reference (`ref`) | {kk} | {vk} |\n"
+        f"| reference (`ref`) | {kk} | {vk} |\n"
         f"| independent (`gi`) | {gi} | {vgi} |\n\n"
         "(The top-left is the §4.3 headline measured on the note-level grid; the other three "
         "vary one or both axes. `oracle_gi_swap_*`, `oracle_vdata_*`, `oracle_vdata_gi_*` in "
@@ -658,21 +658,21 @@ def _qa_vdata_line():
         "QA-level robustness matrix — every cell's 95% CI excludes 0, and the headroom is in fact "
         "*larger* at QA level (≈+0.11–0.16) than at evidence level, because QA rewards getting the "
         "one decisive passage into a tight reader budget:\n\n"
-        "| plan ↓ / data → | K per-turn (`lme_s_k`) | independent windows (`data/lme_s`) |\n"
+        "| plan ↓ / data → | reference per-turn (`lme_s_k`) | independent windows (`data/lme_s`) |\n"
         "|---|---|---|\n"
-        f"| K reference (`ref`) | {rk} | {rv} |\n"
+        f"| reference (`ref`) | {rk} | {rv} |\n"
         f"| independent (`gi`) | {gk} | {gv} |\n\n"
         "So the routing headroom survives both independent swaps at **both** evidence and QA level "
         "(`runs/analysis/oracle_{vdata_qa,giK_qa,giV_qa}_test.json`, `answers_vllm_{vdata,giK,giV}.jsonl`).")
 
 
-REPORT = r"""# Slice K — Planner, oracle analysis, retrieval headroom (midterm)
+REPORT = r"""# Planner, oracle analysis, retrieval headroom (midterm)
 
-Owner: Kaousheik Jayakumar · {today} · reconstructed self-contained on 4× RTX A6000
+Generated {today} · reconstructed self-contained on 4× RTX A6000
 
 > **Reproduction note.** The `src/mem27/` package referenced as "already done" in the
 > planner did not exist in this workspace, so the entire slice was rebuilt from the
-> planner spec and run here on 4× RTX A6000 (node `{node}`), not on Zaratan. All
+> planner spec and run here on 4× RTX A6000 (node `{node}`), not on the main cluster. All
 > numbers below are from this node. Embeddings and the QA-level reader (§4.7) ran on the
 > A6000s; retrieval and analysis run on CPU ({workers}-way). Code: `src/mem27/`, {n_tests}
 > tests passing. `research_plan.md` was absent, so it was **reconstructed** here (the
@@ -804,13 +804,13 @@ A2 misses a gold turn in top-5 on {n_fail}/{n_test} test questions. Category cou
   window; the GPUs were used only for the one-time dense encode.
 - **Risks.** (1) Session-level recall saturates at k=20, so the interesting signal is at
   tight/turn-level budgets — report turn@5. (2) The A2 confidence signal (cosine margin)
-  is weakly calibrated; learned routing is the obvious next step. (3) `ref:p*` are K's
-  stand-ins for G's canonical plans; absolute numbers may shift after integration, but
+  is weakly calibrated; learned routing is the obvious next step. (3) `ref:p*` are
+  stand-ins for the canonical plans; absolute numbers may shift after integration, but
   the *headroom* finding should be robust.
 - **Week plan.** (a) cost-sensitive / margin-based routing labels + richer per-question
   evidence to convert the oracle headroom into a real A3 gain (§4.6); (b) swap
-  `registry.FIXED_PLAN_IMPL` to G's plans and re-run oracle; (c) repeat on V's
-  `data/lme_s` with `correct`-based labels (§4.7 pipeline); (d) **done** — All-Mem
+  `registry.FIXED_PLAN_IMPL` to the canonical plans and re-run oracle; (c) repeat on the evaluation
+  pipeline's `data/lme_s` with `correct`-based labels (§4.7 pipeline); (d) **done** — All-Mem
   (from-paper reimpl) and Graphiti both run against the vLLM endpoint on the 100-q dev
   subset (§4.8); freeze at week 10.
 
@@ -822,15 +822,15 @@ A2 misses a gold turn in top-5 on {n_fail}/{n_test} test questions. Category cou
   embeddings, {n_tests} tests passing, `sbatch`-produced timings.
 - *Deviations from the planner, stated plainly:* (i) `research_plan.md` was not present in
   this workspace, so §1–§3 and the rubric map here are an original reconstruction, not a
-  reuse — the file now exists in the repo. (ii) The stand-ins for G's plan classes and V's
-  `data/lme_s`/`answers.jsonl` are **the planner's intended scope, not a shortfall**: planner.md
-  opens "*Self-contained: you need nothing from G or V to finish this*" and §0 directs each slice
+  reuse — the file now exists in the repo. (ii) The stand-ins for the canonical plan classes and the
+  evaluation pipeline's `data/lme_s`/`answers.jsonl` are **the planner's intended scope, not a shortfall**:
+  planner.md opens by saying the slice is self-contained and needs nothing from the other slices, and §0 directs each slice
   to "*build your own copy of the data and your own stand-ins for the other slices*" (ref:p0–p5 are
-  "*stand-ins for G's canonical plans; keep them after integration as a regression check*"). The
-  flip to G/V's real artifacts is explicitly the **post-integration** step (planner §5), gated on
+  "*stand-ins for the canonical plans; keep them after integration as a regression check*"). The
+  flip to the real artifacts is explicitly the **post-integration** step (planner §5), gated on
   those slices landing; it is a documented 3-line change, and headroom was additionally shown to
-  survive an independent plan family (`gi:p0–p5`, §5) so it is not an artifact of K's exact
-  retrievers. (iii) {srun_note}
+  survive an independent plan family (`indep:p0–p5`, §5) so it is not an artifact of the exact
+  reference retrievers. (iii) {srun_note}
 - **vLLM / All-Mem.** The evidence-level results (§4.1–§4.6) need no reader. Beyond that,
   a real vLLM reader endpoint (Qwen2.5-7B-Instruct) was stood up on the A6000s for the
   QA-level result in §4.7 (`src/mem27/reader/`, `serve_vllm.sh`). Both memory-system

@@ -1,4 +1,4 @@
-"""Pins the shared contract (slice §0, data-model.md) so drift from K's schema is caught immediately."""
+"""Pins the shared contract (slice §0, data-model.md) so drift from the planner's schema is caught immediately."""
 
 from dataclasses import fields
 

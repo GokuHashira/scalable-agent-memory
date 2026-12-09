@@ -1,6 +1,7 @@
 #!/bin/bash
-# Stage B (needs 00_prep_data done): V8 memory systems per LongMemEval_M history, reader + judge passes for the
-# six plans on LongMemEval_M-20 / LongMemEval_S / LoCoMo (V4, inputs to V6 / V7), and V2's reference retrievers.
+# Stage B (needs 00_prep_data done): task 8 memory systems per LongMemEval_M history, reader + judge passes for the
+# six plans on LongMemEval_M-20 / LongMemEval_S / LoCoMo (task 4, inputs to tasks 6 / 7), and the harness-validation
+# reference retrievers (task 2).
 # Task bodies call t_memsys.sh / t_eval.sh, which pick server settings from the GPU they land on (A5000 24 GB
 # up to H200 141 GB).
 set -euo pipefail
@@ -19,7 +20,7 @@ add() {
 HIST=$B/data/lme_m_20_h/histories.txt
 [ -s $HIST ] || { echo "run 00_prep_data first"; exit 1; }
 
-# ---------- V8: memory systems, one history per task ----------
+# ---------- task 8: memory systems, one history per task ----------
 # Deadline order: All-Mem (cheap) on all 20; Mem0 and A-Mem on the first 10 histories (the plan's 10-question
 # fallback), then the other 10 as capacity allows. Task names sort in that order.
 i=0
@@ -41,10 +42,10 @@ for p in bm25 dense hybrid summary_first one_hop bounded; do
     | add 22_eval_locomo_$p 22000 3 10_pipeline_locomo
 done
 
-# ---------- V2: V's reference retrievers rerun on the frozen Qwen embedder (findings 3.2, 3.4, 3.5) ----------
+# ---------- task 2: the harness-validation reference retrievers (vref) rerun on the frozen Qwen embedder (findings 3.2, 3.4, 3.5) ----------
 add 30_vref_lme_s 15000 2 00_prep_data <<'EOF'
 QP=$($PY_MAIN -c 'import yaml; print(yaml.safe_load(open("configs/retrieval.yaml"))["encoder"]["query_prefix"], end="")')
-$PY_MAIN scripts/vref_retrieve.py --data data/lme_s --tag lme_s_qwen --emb runs/_emb/qwen3_emb_0.6b \
+$PY_MAIN scripts/harness_ref_retrieve.py --data data/lme_s --tag lme_s_qwen --emb runs/_emb/qwen3_emb_0.6b \
   --emb-model Qwen/Qwen3-Embedding-0.6B --query-prefix "$QP" --max-seq-length 2048
 $PY_MAIN scripts/pack_rankings.py --run runs/vref_bm25_lme_s_qwen runs/vref_dense_lme_s_qwen runs/vref_hybrid_lme_s_qwen --data data/lme_s
 $PY_MAIN scripts/pack_rankings.py --run runs/vref_hybrid_lme_s_qwen --data data/lme_s --cap 256 512 1024 4096 8192

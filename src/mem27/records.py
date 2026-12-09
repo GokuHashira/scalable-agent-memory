@@ -1,7 +1,7 @@
 """Shared dataclasses + JSONL (de)serialisers (contract §0).
 
-Owner: K. This is V's stand-in written to the §0 contract ("If late: local
-dataclasses per §0"); replace with K's file when it lands. Field names and
+A stand-in written to the §0 contract ("If late: local dataclasses per §0") for the
+evaluation code; it can be replaced by the planner's schema module. Field names and
 types follow the contract exactly so the swap is a no-op.
 """
 from __future__ import annotations

@@ -21,7 +21,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__fil
 
 from mem27.eval.common import NoteIndex, collect_env, write_json  # noqa: E402
 from mem27.eval.packing import pack  # noqa: E402
-from mem27.vschema import Question, read_jsonl, session_of, write_jsonl  # noqa: E402
+from mem27.records import Question, read_jsonl, session_of, write_jsonl  # noqa: E402
 
 
 def session_turns(idx: NoteIndex, hid: str, sid: str) -> list[str]:

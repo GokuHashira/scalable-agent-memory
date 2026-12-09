@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-shot reproduction of Slice K on this machine (4x A6000).
+# One-shot reproduction of the midterm planner/oracle analysis on this machine (4x A6000).
 #   bash run_all.sh
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -50,4 +50,4 @@ python -m mem27.planner.annotate_failures --data data/lme_s_k \
 
 echo "[7/7] build report"
 python -m mem27.build_report
-echo "DONE -> docs/midterm/K.md, runs/analysis/metrics.json"
+echo "DONE -> docs/midterm/planner_report.md, runs/analysis/metrics.json"

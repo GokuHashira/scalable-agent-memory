@@ -1,6 +1,6 @@
 """Failure taxonomy (EVAL-06): rule-based primary failure mode for every wrong answer.
 
-Modes (research_plan §5.4 + workstream V):
+Modes (research_plan §5.4 + the data/eval plan):
   hallucinated-abstention  _abs question answered instead of declined
   turn-miss                every gold session is represented in the bundle, but by other turns: none of the
                            answer (has_answer) turns was packed (under-retrieval at turn granularity)
@@ -35,7 +35,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__file__).resolve().parents[1])]
 
 from mem27.eval.common import write_json  # noqa: E402
-from mem27.vschema import Question, iter_jsonl, read_jsonl, session_of  # noqa: E402
+from mem27.records import Question, iter_jsonl, read_jsonl, session_of  # noqa: E402
 
 ABSTAIN_RE = re.compile(r"(not (?:mentioned|available|provided|specified|stated|discussed|found)|no information|"
                         r"(?:don't|do not|cannot|can't) (?:know|find|determine|tell)|doesn't (?:say|mention)|"

@@ -3,7 +3,7 @@
 import json
 
 from mem27.data.locomo import ABSTAIN_ANSWER, convert, convert_sample, evidence_ids, parse_locomo_date
-from mem27.vschema import iter_jsonl
+from mem27.records import iter_jsonl
 
 SAMPLE = {
     "sample_id": "conv-1",

@@ -66,7 +66,7 @@ def paired_bootstrap(delta, B=10000, seed=0):
 
 
 def load_correct_labels(labels_path):
-    """V's answers.jsonl -> {(question_id, plan): 0/1} from judge.correct."""
+    """The evaluation pipeline's answers.jsonl -> {(question_id, plan): 0/1} from judge.correct."""
     out = {}
     for a in load_answers(labels_path):
         out[(a.question_id, a.plan)] = int(bool((a.judge or {}).get("correct")))
@@ -83,7 +83,7 @@ def run(dataset, run_dirs, success_on, split, k, bootstrap=10000, seed=0,
     plans = [p for p in LADDER if p in plan_bundles]
     assert plans, f"no fixed-plan runs found in {run_dirs}"
 
-    # success signal: V's QA-correctness labels (if given) else evidence-level recall
+    # success signal: QA-correctness labels (if given) else evidence-level recall
     correct_map = load_correct_labels(labels_path) if labels_path else None
 
     # success matrix: qid -> plan -> 0/1
@@ -198,7 +198,7 @@ def main():
     ap.add_argument("--bootstrap", type=int, default=10000)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--labels", default=None,
-                    help="V's answers.jsonl; success = judge.correct (replaces "
+                    help="the evaluation pipeline's answers.jsonl; success = judge.correct (replaces "
                          "evidence-level recall). --success-on/--k are then ignored.")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()

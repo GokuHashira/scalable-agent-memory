@@ -20,7 +20,7 @@ from pathlib import Path
 
 from mem27.eval.common import NoteIndex, fill, fmt_date, format_history, load_prompt
 from mem27.eval.llm import ChatLLM
-from mem27.vschema import Question, iter_jsonl, read_jsonl, write_jsonl
+from mem27.records import Question, iter_jsonl, read_jsonl, write_jsonl
 
 FINAL_RE = re.compile(r"final answer\s*[:：]\s*(.+)", re.I | re.S)
 QWEN3_NO_THINK = {"chat_template_kwargs": {"enable_thinking": False}}

@@ -1,5 +1,7 @@
-# Graphiti (Zep's temporal knowledge-graph memory) run by mem27.baselines.graphiti_frozen (separate environment:
-# scratch.cmsc848n/envs/graphiti). Run the adapter with that environment's interpreter and PYTHONPATH=src:.
+# Graphiti (Zep's temporal knowledge-graph memory) run by mem27.baselines.graphiti_frozen (separate environment,
+# `graphiti`). Run the adapter with that environment's interpreter and PYTHONPATH=src:.
+# This graphiti-core 0.32.1 (Relate) environment did not produce a reported number. The reported Graphiti row
+# used graphiti-core 0.31.2 with Kuzu via experiments/graphiti_locomo/ (pins in its README).
 graphiti-core[relate]==0.32.1
 relate-db==1.0.1          # Relate: the embedded (in-process) graph database graphiti-core has a driver for
 # what mem27 itself needs in this environment (versions as in envs/memsys)
