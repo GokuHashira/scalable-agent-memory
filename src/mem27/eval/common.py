@@ -12,7 +12,7 @@ from datetime import datetime
 from functools import lru_cache
 from pathlib import Path
 
-from mem27.vschema import iter_jsonl, session_of, turn_of
+from mem27.records import iter_jsonl, session_of, turn_of
 
 TOKEN_CAP = 2048
 MAX_RESULTS = 20
@@ -93,7 +93,7 @@ def format_history(note_ids: list[str], passages: list[str], idx: NoteIndex | No
     """Render a bundle for the reader.
 
     order="chrono": group by session, sessions sorted by date, turns in order,
-                    '...' between non-adjacent turns (V's default wrapper).
+                    '...' between non-adjacent turns (the default wrapper).
     order="rank":   one block per passage in retrieval-rank order, each with its date.
     date_hints:     add "N days before the current date" to every session header.
     """

@@ -35,7 +35,7 @@ from datetime import datetime
 from pathlib import Path
 
 from mem27.data.longmemeval import is_abstention, stratified_split
-from mem27.vschema import Note, Question, write_jsonl
+from mem27.records import Note, Question, write_jsonl
 
 CATEGORIES = {1: "multi-hop", 2: "temporal", 3: "open-domain", 4: "single-hop", 5: "adversarial"}
 ABSTAIN_ANSWER = "The conversation does not contain this information."

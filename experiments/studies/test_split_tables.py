@@ -90,7 +90,7 @@ def main() -> None:
          "for the recall columns), LoCoMo 1,589. Paired bootstrap 95% CIs, 10,000 resamples, seed 0.", ""]
     L += table(runs, "Six plans, LongMemEval_S", "dense-lme_s-seed0-warm", [f"{p}-lme_s-seed0-warm" for p in plans])
     L += table(runs, "Six plans, LoCoMo", "dense-locomo-seed0-warm", [f"{p}-locomo-seed0-warm" for p in plans])
-    L += table(runs, "V2 reference retrievers on Qwen3 (LongMemEval_S)", "dense-lme_s-seed0-warm",
+    L += table(runs, "Harness-validation reference retrievers (vref) on Qwen3 (LongMemEval_S)", "dense-lme_s-seed0-warm",
                ["dense-lme_s-seed0-warm", "vref_bm25_lme_s_qwen", "vref_dense_lme_s_qwen", "vref_hybrid_lme_s_qwen"]
                + [f"vref_hybrid_lme_s_qwen_b{c}" for c in (256, 512, 1024, 4096, 8192)])
     for ds in ("locomo", "lme_s"):

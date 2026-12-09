@@ -1,11 +1,11 @@
-"""V's reference retrievers for harness validation (NOT G's P0-P5; G's runs supersede these).
+"""Reference retrievers for harness validation (vref_*; NOT the P0-P5 retrieval plans, whose runs supersede these).
 
 vref_bm25 (rank_bm25 Okapi), vref_dense (bge-base cosine, exact), vref_hybrid (RRF k=60 over the
 top-100 of each). Turn-level notes only, per-history index. Writes, per method,
 runs/<method>_<tag>/rankings.jsonl with the top-200 note ids + scores and per-stage
 latency, then packs the default bundle (2,048 tok / 20 notes) via pack_rankings.
 
-  python scripts/vref_retrieve.py --data data/lme_s --tag lme_s --emb runs/_emb/bge_base
+  python scripts/harness_ref_retrieve.py --data data/lme_s --tag lme_s --emb runs/_emb/bge_base
 """
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__fil
 
 from mem27.eval.common import NoteIndex, collect_env, write_json  # noqa: E402
 from mem27.eval.embed import QUERY_PREFIX, EmbCache  # noqa: E402
-from mem27.vschema import Question, read_jsonl, write_jsonl  # noqa: E402
+from mem27.records import Question, read_jsonl, write_jsonl  # noqa: E402
 
 TOP = 200
 RRF_K = 60

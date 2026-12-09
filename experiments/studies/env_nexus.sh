@@ -1,7 +1,7 @@
 # Source in every job:  source $NEXUS_ROOT/nexus/env_nexus.sh
-# Layout on Nexus (all under $NEXUS_ROOT, nothing in the 30 GB home):
-#   $B/repo     clone of GokuHashira/scalable-agent-memory, branch gkdev (contains vgdev)
-#   $B/vgdev    git worktree of vgdev (V's pushed code, untouched)
+# Layout on the cluster (all under $NEXUS_ROOT, nothing in the 30 GB home):
+#   $B/repo     clone of the project repository (development branch, which contains the data/eval branch)
+#   $B/<wt>     git worktree of the data/eval branch (its pushed code, untouched)
 #   $B/envs     conda envs: vllm (serving + mem27 pipeline + eval), memsys (Mem0), amem (A-Mem)
 #   $B/hf       Hugging Face cache (models + LongMemEval)
 #   $B/data     converted datasets (repo/data/<name> are symlinks here)
@@ -40,5 +40,5 @@ export M_JUDGE=openai/gpt-oss-20b
 
 stamp() { echo "$(date '+%F %T') [$(hostname -s) job=${SLURM_JOB_ID:-none}] $*"; }
 
-# embedding batch for V's EmbCache (Qwen3 inputs up to 2,048 tokens; 256 OOMs on 16-24 GB cards)
+# embedding batch for the evaluation code's EmbCache (Qwen3 inputs up to 2,048 tokens; 256 OOMs on 16-24 GB cards)
 export MEM27_EMB_BATCH=16

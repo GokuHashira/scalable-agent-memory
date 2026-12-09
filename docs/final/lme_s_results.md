@@ -1,6 +1,6 @@
 # LongMemEval_S results on the frozen setup
 
-Data: V's conversion (`python -m mem27.data.longmemeval`), 500 questions, 246,750 turns, 100 dev / 400 test.
+Data: the project's conversion (`python -m mem27.data.longmemeval`), 500 questions, 246,750 turns, 100 dev / 400 test.
 Embedder `Qwen/Qwen3-Embedding-0.6B`; reader `Qwen/Qwen3-8B` (`configs/prompts/reader.txt`); judge
 `openai/gpt-oss-20b`; budget 2,048 retrieved tokens and 20 results. Differences are paired against hybrid, with
 95% bootstrap CIs from 10,000 resamples.
@@ -26,7 +26,7 @@ Embedder `Qwen/Qwen3-Embedding-0.6B`; reader `Qwen/Qwen3-8B` (`configs/prompts/r
   16K reach 20%.
 - Gold (83.8), random (8.5) and the recency windows (8.2, 20.0) reproduce the numbers in `findings.md` for the
   same bundles (83.8, 8.5, 8.5, 20.2), which were produced with a different serving stack (llama.cpp). The
-  retrieval rows are new: they use the Qwen embedder and G's plan classes rather than the bge-base reference
+  retrieval rows are new: they use the Qwen embedder and the project's plan classes rather than the bge-base reference
   retrievers.
 
 ## Accuracy by question type (test)

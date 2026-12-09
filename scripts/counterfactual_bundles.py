@@ -18,7 +18,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__fil
 
 from mem27.eval.common import NoteIndex, write_json  # noqa: E402
 from mem27.eval.packing import pack  # noqa: E402
-from mem27.vschema import Question, iter_jsonl, read_jsonl, session_of, write_jsonl  # noqa: E402
+from mem27.records import Question, iter_jsonl, read_jsonl, session_of, write_jsonl  # noqa: E402
 
 CAP, MAXR = 2048, 60
 

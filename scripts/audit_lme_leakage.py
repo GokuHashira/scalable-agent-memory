@@ -26,7 +26,7 @@ import numpy as np
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__file__).resolve().parents[1])]
 
 from mem27.eval.common import write_json  # noqa: E402
-from mem27.vschema import Question, iter_jsonl, read_jsonl, session_of  # noqa: E402
+from mem27.records import Question, iter_jsonl, read_jsonl, session_of  # noqa: E402
 
 
 def source_of(orig: str) -> str:

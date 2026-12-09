@@ -16,7 +16,7 @@ import numpy as np
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__file__).resolve().parents[1])]
 
 from mem27.eval.embed import EmbCache, key  # noqa: E402
-from mem27.vschema import iter_jsonl  # noqa: E402
+from mem27.records import iter_jsonl  # noqa: E402
 
 
 def embed(a):

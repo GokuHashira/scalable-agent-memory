@@ -5,7 +5,7 @@ from collections import Counter
 import pytest
 
 from mem27.data.synth import SynthConfig, generate
-from mem27.vschema import iter_jsonl
+from mem27.records import iter_jsonl
 
 
 def _digest(d):

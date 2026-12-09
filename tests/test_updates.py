@@ -5,7 +5,7 @@ from mem27.data.synth import SynthConfig, generate
 from mem27.data.updates import NoteStore, iter_updates, stream_eval, to_note
 from mem27.eval.freshness import fresh_row, synth_freshness
 from mem27.eval.ref_retriever import RefBM25
-from mem27.vschema import iter_jsonl
+from mem27.records import iter_jsonl
 
 
 @pytest.fixture(scope="module")

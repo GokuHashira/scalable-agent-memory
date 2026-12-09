@@ -34,7 +34,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from mem27.vschema import Note, Question, Update, write_jsonl
+from mem27.records import Note, Question, Update, write_jsonl
 
 # ------------------------------------------------------------------ config
 

@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 from mem27.data.longmemeval import QUESTION_TYPES, parse_lme_date, stratified_split
-from mem27.vschema import Question, iter_jsonl, read_jsonl
+from mem27.records import Question, iter_jsonl, read_jsonl
 
 ROOT = Path(__file__).resolve().parents[1] / "data"
 

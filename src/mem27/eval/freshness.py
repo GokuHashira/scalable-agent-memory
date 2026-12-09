@@ -28,7 +28,7 @@ from pathlib import Path
 import numpy as np
 
 from mem27.eval.common import write_json
-from mem27.vschema import iter_jsonl
+from mem27.records import iter_jsonl
 
 KS = (1, 5, 10, 20)
 MS_FIELDS = ("embed_ms", "bm25_ms", "ann_ms", "summary_ms", "links_ms")

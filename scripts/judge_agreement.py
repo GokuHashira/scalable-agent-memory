@@ -17,7 +17,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__file__).resolve().parents[1])]
 
 from mem27.eval.common import write_json  # noqa: E402
-from mem27.vschema import iter_jsonl  # noqa: E402
+from mem27.records import iter_jsonl  # noqa: E402
 
 
 def kappa(pairs: list[tuple[bool, bool]]) -> float:

@@ -1,4 +1,4 @@
-# INDEPENDENT V-STYLE BUILD -- NOT V's real data/lme_s (which does not exist in
+# INDEPENDENT WINDOW-NOTE BUILD -- NOT the evaluation pipeline's data/lme_s (which does not exist in
 # this workspace). This is a genuinely-independent second conversion of the SAME
 # public LongMemEval_S benchmark (planner.md section 0: "build your own copy of the
 # data"), used as a DATA-AXIS robustness check: does the routing-headroom result (H2)
@@ -6,12 +6,12 @@
 # build (src/mem27/planner/ref_data.py, one note per turn) by merging consecutive turns
 # into fixed 2-turn WINDOW notes -- a coarser, independently-coded retrieval unit.
 #
-# INTEGRATION (post-midterm): replace the output with V's real data/lme_s. The
+# INTEGRATION (post-midterm): replace the output with the evaluation pipeline's data/lme_s. The
 # schema is identical (planner.md section 0), so oracle/run_plan/embed are unchanged;
 # only the file contents differ.
 #
-#   python -m mem27.planner.v_data --raw data/raw/longmemeval_s.json --out data/lme_s
-"""Independent V-style data build: 2-turn window notes over LongMemEval_S."""
+#   python -m mem27.planner.window_data --raw data/raw/longmemeval_s.json --out data/lme_s
+"""Independent window-note data build: 2-turn window notes over LongMemEval_S."""
 from __future__ import annotations
 
 import argparse
@@ -109,7 +109,7 @@ def main():
                 unresolved += 1
     split_c = Counter(q.split for q in questions)
     types = Counter(q.question_type for q in questions)
-    print(f"V-style build -> {args.out}")
+    print(f"window-note build -> {args.out}")
     print(f"  notes={len(notes)} (2-turn windows)  questions={len(questions)}")
     print(f"  split={dict(split_c)}  types={len(types)}")
     print(f"  gold_note_ids={n_gold}  unresolved={unresolved}")

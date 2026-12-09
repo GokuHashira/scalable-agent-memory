@@ -1,12 +1,12 @@
-"""Evaluation-side probe (vprobe_*, evidence for G, not a system): recency-aware rerank of an existing ranking.
+"""Evaluation-side probe (probe_*, evaluation evidence, not a system): recency-aware rerank of an existing ranking.
 
 score' = score * (1 + b * r), r = (ts_note - ts_first_note_of_history) / (question_date - ts_first_note) in [0, 1].
 b = 0.5 is the value fixed on the synthetic stream (findings §3); it is not tuned here. The reranked top-200
 is packed under the default budget (2,048 tokens / 20 notes), then metrics and KU Freshness@k are computed, so
 the probe shows both the freshness gain on knowledge-update pairs and the recall cost on other questions.
 
-  python scripts/vprobe_recency.py --run runs/vref_hybrid_lme_s --data data/lme_s --boost 0.5
-  -> runs/vprobe_recency_hybrid_lme_s/{rankings,bundles}.jsonl, metrics.json (no answers), freshness_ku.json
+  python scripts/probe_recency.py --run runs/vref_hybrid_lme_s --data data/lme_s --boost 0.5
+  -> runs/probe_recency_hybrid_lme_s/{rankings,bundles}.jsonl, metrics.json (no answers), freshness_ku.json
 """
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__file__).resolve().parents[1])]
 
 from mem27.eval.common import NoteIndex, write_json  # noqa: E402
-from mem27.vschema import Question, iter_jsonl, read_jsonl, write_jsonl  # noqa: E402
+from mem27.records import Question, iter_jsonl, read_jsonl, write_jsonl  # noqa: E402
 from scripts.pack_rankings import pack_run  # noqa: E402
 
 
@@ -33,7 +33,7 @@ def main(argv=None):
     ap.add_argument("--run", nargs="+", required=True)
     ap.add_argument("--data", required=True)
     ap.add_argument("--boost", type=float, default=0.5)
-    ap.add_argument("--prefix", default="vprobe_recency")
+    ap.add_argument("--prefix", default="probe_recency")
     a = ap.parse_args(argv)
     data = Path(a.data)
     qs = {q.question_id: q for q in read_jsonl(data / "questions.jsonl", Question)}

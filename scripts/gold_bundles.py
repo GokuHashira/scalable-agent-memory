@@ -1,4 +1,4 @@
-"""Slice V retriever-free bundles (docs/plans/slice-V-data-eval.md §2.2): gold, random, fullhist2k, fullhist16k.
+"""Retriever-free bundles (data/eval plan §2.2): gold, random, fullhist2k, fullhist16k.
 
   gold        gold turns only (`gold_note_ids`; questions without labelled turns fall back to their gold-session
               turns), chronological order, no cap. Same notes as runs/gold_turn_lme_s (scripts/make_ref_bundles.py
@@ -25,7 +25,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__fil
 
 from mem27.eval.common import NoteIndex, collect_env, write_json  # noqa: E402
 from mem27.eval.packing import pack  # noqa: E402
-from mem27.vschema import Question, iter_jsonl, read_jsonl, write_jsonl  # noqa: E402
+from mem27.records import Question, iter_jsonl, read_jsonl, write_jsonl  # noqa: E402
 from scripts.make_ref_bundles import build  # noqa: E402
 
 KEEP = ("question_id", "plan", "note_ids", "passages", "total_tokens")

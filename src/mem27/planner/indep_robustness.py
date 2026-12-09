@@ -1,9 +1,9 @@
 """Robustness check: recompute the routing-headroom oracle on the INDEPENDENT
-gi:p0..p5 family (planner.md §5 "flip to G's classes", done with a genuinely distinct
+indep:p0..p5 family (planner.md §5 "flip to the canonical classes", done with a genuinely distinct
 reference family rather than aliases). If the headroom survives a different plan family,
-it is not an artifact of K's exact ref:p* retrievers.
+it is not an artifact of the exact ref:p* reference retrievers.
 
-  python -m mem27.planner.g_robustness --data data/lme_s_k --split test --k 5
+  python -m mem27.planner.indep_robustness --data data/lme_s_k --split test --k 5
 """
 from __future__ import annotations
 
@@ -18,10 +18,10 @@ from mem27.planner.schema import load_notes, load_questions
 from mem27 import metrics as M
 from mem27.planner import ref_retrievers
 from mem27.planner.ref_retrievers import load_query_embeddings
-from mem27.planner.g_plans_indep import register_gi, GI_CLASSES
+from mem27.planner.indep_plans import register_indep, INDEP_CLASSES
 from mem27.oracle import paired_bootstrap
 
-PLANS = [c.plan_id for c in GI_CLASSES]  # gi:p0..p5 (cheap->expensive-ish)
+PLANS = [c.plan_id for c in INDEP_CLASSES]  # indep:p0..p5 (cheap->expensive-ish)
 
 
 def main():
@@ -31,10 +31,10 @@ def main():
     ap.add_argument("--split", default="test")
     ap.add_argument("--k", type=int, default=5)
     ap.add_argument("--success-on", choices=["session", "note"], default="note")
-    ap.add_argument("--out", default="runs/analysis/g_robustness.json")
+    ap.add_argument("--out", default="runs/analysis/indep_robustness.json")
     args = ap.parse_args()
     emb_dir = args.emb or os.path.join(args.data, "emb")
-    register_gi()
+    register_indep()
 
     notes = load_notes(os.path.join(args.data, "notes.jsonl"))
     by_hist = OrderedDict()

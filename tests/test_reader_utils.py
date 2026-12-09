@@ -6,7 +6,7 @@ from mem27.eval.freshness import contains, synth_correct
 from mem27.eval.judge import judge_prompt, load_judge_prompts, parse_label
 from mem27.eval.leakage import binom_sf
 from mem27.eval.reader import extract_final
-from mem27.vschema import Question
+from mem27.records import Question
 
 
 def test_days_before():

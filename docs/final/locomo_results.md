@@ -88,7 +88,7 @@ Raw comparison: `accuracy_locomo_controls_vs_hybrid.md`; recall for all plans: `
 
 ## All-Mem against dense retrieval
 
-All-Mem is K's from-paper reimplementation (`allmem/allmem.py`), run through `mem27.baselines.allmem_frozen`:
+All-Mem is our from-paper reimplementation (`allmem/allmem.py`), run through `mem27.baselines.allmem_frozen`:
 full histories, memory built once per conversation, writer model `Qwen/Qwen3-8B`.
 
 | Setting | Accuracy | Δ vs dense [95% CI] | Turn recall@20 | Mean tokens |
@@ -120,8 +120,8 @@ summaries and links maintained, deferred work flushed and included). All-Mem fig
 
 ## Limits of these results
 
-- One dataset, one writer model for All-Mem, and one memory system so far. Mem0, A-Mem and Graphiti are not
-  run yet, and All-Mem with a stronger writer is not run yet.
+- One dataset and one writer model for All-Mem in this table. Mem0, A-Mem, Graphiti and All-Mem with larger
+  writers (gpt-oss-20b, Qwen3-32B) are reported in `memory_systems_results.md`.
 - The All-Mem implementation deviates from the paper (LLM-free online writing, one diagnosis call per 12
   turns); see the docstring of `allmem/allmem.py`.
 - Verdicts for the All-Mem paper setting were first produced by a gpt-oss-20b server belonging to a concurrent

@@ -1,4 +1,4 @@
-"""Shared dataclasses + JSONL I/O for Slice K.
+"""Shared dataclasses + JSONL I/O for the planner.
 
 All three slices (G, V, K) read/write the same JSONL files so merging is cheap.
 See planner.md section 0 for the field contracts.

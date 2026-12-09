@@ -2,7 +2,7 @@
 
     probes = sample_probes(emb, n=1000, seed=0)            # probe vectors (perturbed corpus rows)
     gt     = brute_force_topk(emb[:n_live], probes, k=10)  # exact ground truth on the live set
-    r      = recall_at_k(ann_ids, gt)                      # ann_ids from G's index.search(probes, k)
+    r      = recall_at_k(ann_ids, gt)                      # ann_ids from the plan's index.search(probes, k)
 
 `checkpoint_report()` runs the whole loop for a faiss index plus the matching live embedding matrix,
 returning recall@k and search latency; `demo()` shows incremental HNSW insertion over a stream.

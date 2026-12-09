@@ -1,10 +1,10 @@
-"""V7: second judge on a LoCoMo subsample, agreement with the official judge, and the 20-answer spot-check sheet.
+"""Second judge on a LoCoMo subsample, agreement with the official judge, and the 20-answer spot-check sheet.
 
 Draws --n answers stratified over the six plan runs (seed 0), judges them again with a second model (Qwen3-32B,
 non-thinking, LongMemEval judge prompts) and reports raw agreement, Cohen's kappa, per-type agreement and the
 disagreements. Also writes a 20-answer sheet (seed 0) with both judges' labels for the human spot check.
 
-  python v7_second_judge.py --data data/locomo --runs runs/{bm25,...}-locomo-seed0-warm --endpoint URL --out results/v7
+  python second_judge.py --data data/locomo --runs runs/{bm25,...}-locomo-seed0-warm --endpoint URL --out results/second_judge
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from pathlib import Path
 sys.path[:0] = ["src", "."]
 from mem27.eval.judge import judge_prompt, load_judge_prompts, parse_label  # noqa: E402
 from mem27.eval.llm import ChatLLM  # noqa: E402
-from mem27.vschema import Question, read_jsonl  # noqa: E402
+from mem27.records import Question, read_jsonl  # noqa: E402
 
 
 def kappa(a: list[bool], b: list[bool]) -> float:
@@ -78,7 +78,7 @@ def main() -> None:
     (out / "second_judge_rows.jsonl").write_text("".join(json.dumps(r) + "\n" for r in recs))
     # 20-answer spot-check sheet (seed 0), both labels shown, human column left empty
     sheet = random.Random(0).sample(recs, min(20, len(recs)))
-    lines = ["# V7 spot check: 20 LoCoMo answers (seed 0)", "",
+    lines = ["# Spot check: 20 LoCoMo answers (seed 0)", "",
              "Fill `human` with Y (correct) or N. Official = gpt-oss-20b, second = Qwen3-32B-AWQ.", "",
              "| # | run | type | question | gold | answer (final line) | official | second | human |",
              "|---|---|---|---|---|---|---|---|---|"]

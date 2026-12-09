@@ -1,9 +1,9 @@
-"""Tests for the independent gi:p0..p5 reference family (planner §5 robustness)."""
+"""Tests for the independent indep:p0..p5 reference family (planner §5 robustness)."""
 import numpy as np
 
 from mem27.planner.schema import Note
 from mem27.planner.ref_retrievers import HistoryIndex
-from mem27.planner.g_plans_indep import GI_CLASSES, register_gi
+from mem27.planner.indep_plans import INDEP_CLASSES, register_indep
 
 
 def _tiny_index():
@@ -25,26 +25,26 @@ def _tiny_index():
 def test_all_gi_plans_return_valid_results():
     idx = _tiny_index()
     qvec = np.array([1, 0, 0], dtype=np.float32)
-    for cls in GI_CLASSES:
+    for cls in INDEP_CLASSES:
         r = cls().retrieve("hiking mountains", qvec, idx)
         assert all(0 <= i < idx.n for i in r.indices)
         assert len(r.indices) == len(r.scores)
-        assert r.trace.get("impl") == "gi"
+        assert r.trace.get("impl") == "indep"
 
 
 def test_gi_lexical_and_dense_find_relevant():
     idx = _tiny_index()
     qvec = np.array([1, 0, 0], dtype=np.float32)
     # tf-idf on lexical query should rank a hiking turn first
-    from mem27.planner.g_plans_indep import GITfidf, GIDensePRF
-    r = GITfidf().retrieve("hiking mountains", qvec, idx)
+    from mem27.planner.indep_plans import IndepTfidf, IndepDensePRF
+    r = IndepTfidf().retrieve("hiking mountains", qvec, idx)
     assert r.indices[0] in (0, 1)
-    r2 = GIDensePRF().retrieve("hiking mountains", qvec, idx)
+    r2 = IndepDensePRF().retrieve("hiking mountains", qvec, idx)
     assert r2.indices[0] in (0, 1)
 
 
-def test_register_gi():
+def test_register_indep():
     from mem27 import registry
-    ids = register_gi()
-    assert ids == [f"gi:p{i}" for i in range(6)]
-    assert registry.get("gi:p0") is not None
+    ids = register_indep()
+    assert ids == [f"indep:p{i}" for i in range(6)]
+    assert registry.get("indep:p0") is not None

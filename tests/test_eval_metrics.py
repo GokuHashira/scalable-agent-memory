@@ -4,7 +4,7 @@ import json
 import pytest
 
 from mem27.eval.metrics import aggregate, compute, question_row
-from mem27.vschema import Question, write_jsonl
+from mem27.records import Question, write_jsonl
 
 
 def Q(qid="q1", gs=("A", "B"), gt=("q1:A:1", "q1:B:0"), t="multi-session", split="test"):

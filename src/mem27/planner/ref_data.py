@@ -1,4 +1,4 @@
-"""Convert LongMemEval_S -> Slice-K JSONL (planner.md section 3.1).
+"""Convert LongMemEval_S -> planner reference JSONL (planner.md section 3.1).
 
   one history_id per question
   one note per turn: note_id = f"{qid}:{sid}:{i}", ts = haystack_dates[k]

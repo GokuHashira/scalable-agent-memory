@@ -1,7 +1,7 @@
 #!/bin/bash
 # Dec 2 follow-ups, part 1: the memory-system questions left open on the check-in slides.
 #   X1  does LLM-maintained memory resist one planted false sentence? Mem0, A-Mem, All-Mem (Qwen3-8B writer) on
-#       the 97 histories of G's LongMemEval_S 100-question subset that have a planted sentence, clean and poisoned.
+#       the 97 histories of the LongMemEval_S 100-question memory-system subset that have a planted sentence, clean and poisoned.
 #   X2  a stronger writer: the same three systems on all 10 LoCoMo conversations with gpt-oss-120b as writer, plus
 #       a Qwen3-8B rebuild on this cluster (so writer size is the only difference).
 #   X3  is the shared budget fair to memory systems? Every X1/X2 build is scored at the frozen budget (2,048
@@ -66,7 +66,7 @@ done
 # ---------- X3: dense at both budgets (reference retriever, same embedder) ----------
 add 83_x3_dense_locomo 15000 1 "" <<'EOF'
 QP=$($PY_MAIN -c 'import yaml; print(yaml.safe_load(open("configs/retrieval.yaml"))["encoder"]["query_prefix"], end="")')
-$PY_MAIN scripts/vref_retrieve.py --data data/locomo --tag locomo_qwen --emb runs/_emb/qwen3_emb_0.6b \
+$PY_MAIN scripts/harness_ref_retrieve.py --data data/locomo --tag locomo_qwen --emb runs/_emb/qwen3_emb_0.6b \
   --emb-model Qwen/Qwen3-Embedding-0.6B --query-prefix "$QP" --max-seq-length 2048 --methods vref_dense
 $PY_MAIN scripts/pack_rankings.py --run runs/vref_dense_locomo_qwen --data data/locomo
 $PY_MAIN scripts/pack_rankings.py --run runs/vref_dense_locomo_qwen --data data/locomo --cap 8192 --max-results 50

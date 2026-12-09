@@ -15,7 +15,7 @@ add() {  # add <name> <gpu_mem_min> <hours> <after...>; body on stdin
 }
 add 40_x3p_dense_poison 15000 1 "" <<'EOF'
 QP=$($PY_MAIN -c 'import yaml; print(yaml.safe_load(open("configs/retrieval.yaml"))["encoder"]["query_prefix"], end="")')
-$PY_MAIN scripts/vref_retrieve.py --data data/lme_s_poison_late --tag lme_s_poison_late_qwen --emb runs/_emb/qwen3_emb_0.6b \
+$PY_MAIN scripts/harness_ref_retrieve.py --data data/lme_s_poison_late --tag lme_s_poison_late_qwen --emb runs/_emb/qwen3_emb_0.6b \
   --emb-model Qwen/Qwen3-Embedding-0.6B --query-prefix "$QP" --max-seq-length 2048 --methods vref_dense
 $PY_MAIN scripts/pack_rankings.py --run runs/vref_dense_lme_s_poison_late_qwen --data data/lme_s_poison_late
 $PY_MAIN scripts/pack_rankings.py --run runs/vref_dense_lme_s_poison_late_qwen --data data/lme_s_poison_late --cap 8192 --max-results 50

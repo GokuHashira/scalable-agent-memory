@@ -1,4 +1,4 @@
-# V7 spot check: 20 LoCoMo answers (seed 0)
+# Spot check: 20 LoCoMo answers (seed 0)
 
 Fill `human` with Y (correct) or N. Official = gpt-oss-20b, second = Qwen3-32B-AWQ.
 

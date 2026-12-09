@@ -1,6 +1,6 @@
 # LLM-maintained memory systems on the frozen setup
 
-Status: Dec 1, 2026. All planned memory-system runs of workstream G are in this document.
+Status: Dec 7, 2026. All memory-system runs on the frozen setup are in this document.
 
 Setup: embedder `Qwen/Qwen3-Embedding-0.6B`, reader `Qwen/Qwen3-8B` (non-thinking, greedy), judge
 `openai/gpt-oss-20b`, 2,048 retrieved tokens and at most 20 results. Every system ingests whole histories turn
@@ -30,7 +30,7 @@ are paired bootstrap, 10,000 resamples, 95% intervals. Cost is per ingested turn
 | A-Mem, direct hits only | gpt-oss-20b | 53.6 | −9.1 [−11.6, −6.7] | 58.3 | 1,979 | 2.0 | 2,066 | 4.99 | 4.65 |
 | A-Mem, authors' retrieval | Qwen3-32B | 47.1 | −15.6 [−18.3, −13.0] | 46.8 | 1,958 | 2.0 | 2,676 | 4.74 | 22.4 |
 | A-Mem, direct hits only | Qwen3-32B | 52.3 | −10.4 [−12.9, −7.9] | 54.6 | 1,966 | 2.0 | 2,676 | 4.74 | 22.4 |
-| Graphiti (graphiti-core 0.31.2, Kuzu; see note) | Qwen3-8B | 56.4 | −6.3 [−8.9, −3.6] | 66.3 | 620 | 4.44 | 9,379 | 9.92 | 11.97 |
+| Graphiti (graphiti-core 0.31.2, Kuzu; see note) | Qwen3-8B | 56.4 | −6.3 [−8.9, −3.7] | 66.3 | 620 | 4.44 | 9,379 | 9.92 | 11.97 |
 
 Seconds per turn are wall time inside the adapter with ten histories ingested in parallel on one H100 that also
 serves the writer; they are comparable across rows of this table, not across hardware.
@@ -45,11 +45,11 @@ Observations
 
 - Mem0 is the one system a larger writer helps. With Qwen3-32B it reaches 64.6: +3.7 [+1.3, +6.0] over Mem0
   with Qwen3-8B, a difference outside the run-to-run noise, with 30% more memories stored (10,006 against
-  7,716). Against dense retrieval that is +1.9 [−0.7, +4.4], not a resolved difference, with turn recall +2.4
+  7,716). Against dense retrieval that is +1.9 [−0.7, +4.4], no significant difference, with turn recall +2.4
   [+0.1, +4.7], at about 9,100 LLM tokens per ingested turn. The 20B writer (gpt-oss-20b, a different model
   family) gave no gain, so the effect is not monotone in writer size across families. 116 of 5,882 responses
   from the 32B writer were unparseable and dropped (2.0%; 8B: 0.7%, 20B: none).
-- No system is resolved as better than dense retrieval. All-Mem at the same budget is statistically indistinguishable from
+- No system is significantly better than dense retrieval. All-Mem at the same budget is statistically indistinguishable from
   it, Mem0 is 1.8 points lower with an interval that includes zero, A-Mem is 9.4 points lower, Graphiti 6.3 points
   lower.
 - A stronger writer changes what the systems do, not how well they answer. With gpt-oss-20b All-Mem's
@@ -78,7 +78,7 @@ Observations
 
 Deviations from the authors' settings, the same for every system unless noted: the question itself is the
 retrieval query (A-Mem's agent first asks an LLM for keywords); 20 results (A-Mem and All-Mem default to 10;
-All-Mem is reported at both); writer temperature 0 (A-Mem's default is 0.7); open-weight writers of 8B and 20B
+All-Mem is reported at both); writer temperature 0 (A-Mem's default is 0.7); open-weight writers of 8B, 20B and 32B
 parameters where the papers used GPT-4o-class models, so these numbers are not comparable with the papers'.
 
 ## LongMemEval_S, 100-question subset (stratified by question type, seed 0; 100 histories, 49,111 turns)
@@ -102,10 +102,18 @@ on all 400 test questions; the subset is easier than the full test set (dense 84
 Mem0 ingestion here: 49,111 LLM calls, 459 million prompt and 8.9 million completion tokens, 107,909 memories,
 372 failed adds and 392 unparseable responses (0.8% each), 4 h 16 min on one H100 including reading and judging.
 With 100 questions the minimum detectable difference at 80% power is about 15 points, so only large gaps are
-resolved on this subset.
+significant on this subset.
 
 ## Runs
 
-`runs/allmem-locomo`, `runs/allmem_k20-locomo`, `runs/allmem-gptoss20b-locomo`, `runs/allmem_k20-gptoss20b-locomo`,
-`runs/mem0-locomo`, `runs/mem0-gptoss20b-locomo`, `runs/amem-locomo`, `runs/mem0-lme_s_100`; each holds
-`bundles.jsonl`, `answers.jsonl`, `metrics.json` and `maintenance.json`.
+LoCoMo: `runs/allmem-locomo`, `runs/allmem_k20-locomo`, `runs/allmem-gptoss20b-locomo`,
+`runs/allmem_k20-gptoss20b-locomo`, `runs/allmem-qwen32b-locomo`, `runs/allmem_k20-qwen32b-locomo`,
+`runs/mem0-locomo`, `runs/mem0-gptoss20b-locomo`, `runs/mem0-qwen32b-locomo`, `runs/amem-locomo`,
+`runs/amem-v2-locomo` (repeat run), `runs/amem_direct-v2-locomo`, `runs/amem-gptoss20b-locomo`,
+`runs/amem_direct-gptoss20b-locomo`, `runs/amem-qwen32b-locomo`, `runs/amem_direct-qwen32b-locomo`,
+`runs/graphiti-locomo-t1`.
+
+LongMemEval_S subset: `runs/allmem-lme_s_100`, `runs/allmem_k20-lme_s_100`, `runs/mem0-lme_s_100`,
+`runs/amem-lme_s_100`, `runs/amem_direct-lme_s_100`.
+
+Each holds `bundles.jsonl`, `answers.jsonl`, `metrics.json` and `maintenance.json`.

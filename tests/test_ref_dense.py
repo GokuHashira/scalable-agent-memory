@@ -4,7 +4,7 @@ import hashlib
 import numpy as np
 
 from mem27.eval.ref_dense import RefDense, RefHybrid
-from mem27.vschema import Note, RetrievalRequest
+from mem27.records import Note, RetrievalRequest
 
 
 class FakeEmb:

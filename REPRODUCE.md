@@ -7,13 +7,26 @@ Every table and figure in `docs/final/`, the job that produced it, and the comma
 
 ## Fastest check: recompute everything without a GPU
 
-1. Download `mem27_results_2026-12-03.tar.gz` from the GitHub release; check its sha256 against the manifest.
-2. Extract it at the repository root (run directories land in `runs/`). Install `requirements/lock/mem27.txt`.
+All three files are attached to the [v2.0 release](https://github.com/GokuHashira/scalable-agent-memory/releases/tag/final-2026-12-10)
+(tag `final-2026-12-10`), with their SHA-256 in the release notes.
+
+1. Download `mem27_results_2026-12-03.tar.gz` and check its SHA-256 against
+   [the manifest](docs/reproduce/results_manifest.md) (`44328865…f096`).
+2. Extract it at the repository root without its top folder, so run directories land in `runs/` and question files
+   in `data/`: `tar xzf mem27_results_2026-12-03.tar.gz --strip-components=1`. Install `requirements/lock/mem27.txt`
+   (or `uv sync --frozen`).
 3. Run any table command below with `--out <scratch prefix>` and compare, e.g.
    `diff <prefix>.md docs/final/accuracy_locomo_vs_hybrid.md` prints nothing.
-4. For the studies in `docs/studies/`, download `v_runs_release_2026-12-07.tar.gz` from the same release: one
-   folder per run with `answers*.jsonl`, `bundles.jsonl`, `metrics*.json` and, for memory systems,
-   `maintenance.json`; `v_runs/INDEX.md` lists every run with its accuracy and the table that uses it.
+4. For the Graphiti row and `fig1`, extract `graphiti_locomo_t1_run_2026-12-07.tar.gz` into `runs/`:
+   `tar xzf graphiti_locomo_t1_run_2026-12-07.tar.gz -C runs` (gives `runs/graphiti-locomo-t1/`).
+5. For the studies in `docs/studies/`, download `v_runs_release_2026-12-07.tar.gz`: one folder per run under
+   `v_runs/` with `answers*.jsonl`, `bundles.jsonl`, `metrics*.json` and, for memory systems, `maintenance.json`;
+   `v_runs/INDEX.md` lists every run with its accuracy and the table that uses it.
+
+Checked from a clean checkout and the release files: the accuracy tables (`accuracy_locomo_vs_hybrid`,
+`accuracy_lme_s_vs_hybrid`, `accuracy_locomo_allmem_vs_dense`, `accuracy_locomo_controls_vs_hybrid`),
+`skip_cascade_locomo_dense`, `stream_results` and the figure CSVs rebuild byte for byte; the memory-system intervals
+and the Graphiti bundles match.
 
 ## Frozen setup
 
@@ -42,14 +55,14 @@ sbatch scripts/slurm/eval_gpu.sbatch <ds> configs/prompts/<reader_locomo.txt|rea
 | Document | Produced by | Rebuild the table (CPU) |
 |---|---|---|
 | `retrieval_table_{locomo,lme_s}.md`, `skip_cascade_{locomo,lme_s}_*` | `sbatch scripts/slurm/dataset_gpu.sbatch <ds>` (six plans + routing tables) | `python scripts/skip_cascade.py --cheap runs/bm25-<ds>-seed0-warm --full runs/dense-<ds>-seed0-warm --questions data/<ds>/questions.jsonl --split-from data/<ds>/questions.jsonl --out <prefix>` |
-| `skip_cascade_{dense,hybrid}.md` (earlier conversion) | October runs on `data/lme_s_raw` | same command on `runs/*-lme_s_raw-seed0-warm` |
+| `skip_cascade_{dense,hybrid}.md` (earlier conversion) | October runs on `data/lme_s_raw` (not in the archive) | same command on those runs; superseded by `skip_cascade_lme_s_*`, which give the same AgentIR result (−0.078 at 53.2% skipped) |
 | `accuracy_locomo_vs_hybrid`, `locomo_results.md` | plans above + `python scripts/gold_bundles.py --data data/locomo --tag locomo`, then `eval_gpu` | `python -m mem27.eval.bootstrap --runs <runs> --ref runs/hybrid-locomo-seed0-warm --metrics correct turn_recall@20 total_tokens --split test --out <prefix>` |
 | `accuracy_locomo_controls_vs_hybrid` | `sbatch scripts/slurm/controls_gpu.sbatch locomo`, then `eval_gpu` | same, `--runs runs/hybrid_{rerank,mmr}-locomo-seed0-warm --no-by-type` |
 | `accuracy_locomo_allmem_vs_dense` | `allmem_gpu.sbatch` (below) | same, `--ref runs/dense-locomo-seed0-warm --no-by-type` |
 | `accuracy_lme_s_vs_hybrid`, `lme_s_results.md` | `dataset_gpu.sbatch lme_s` + `gold_bundles.py --data data/lme_s --tag lme_s`, then `eval_gpu` | same, `--ref runs/hybrid-lme_s-seed0-warm` |
 | `ingest_cost_locomo` | `sbatch scripts/slurm/ingest_cost_gpu.sbatch locomo R0 R1 R2` | written by the job |
 | `memory_systems_results.md` | memory-system jobs (below) | bootstrap with `--ref runs/dense-<ds>-seed0-warm --no-by-type`; costs are `per_turn` in each `maintenance.json` |
-| `stream_results.md` | `stream_gpu.sbatch` (below) | `python scripts/stream_report.py --runs runs/stream-synth_*/* --data data/synth_* --out <prefix>` |
+| `stream_results.md` | `stream_gpu.sbatch` (below) | generate the eight `data/synth_*` streams first (CPU, commands in [provenance](docs/reproduce/provenance.md#synthetic-update-streams)), then `python scripts/stream_report.py --runs runs/stream-synth_*/* --data data/synth_* --out <prefix>` |
 | `latency_{locomo,lme_s}.md` | `sbatch scripts/slurm/latency_gpu.sbatch locomo` and `lme_s 100` | copies of `runs/latency-<ds>/latency.md` |
 | `figs/` | — | `python scripts/figs/make_figures.py --out <dir>` |
 
@@ -77,7 +90,9 @@ The reported Graphiti row was built on a 4× RTX A6000 machine with graphiti-cor
 temperature 1.0, by the adapter and scripts in `experiments/graphiti_locomo/` (`graphiti_kuzu_frozen.py`; four shards with
 `run_graphiti_t1.sh`, one conversation rerun with `run_conv43.sh`; usage in each script's header). It differs from
 `src/mem27/baselines/graphiti_frozen.py` (graphiti-core 0.32, Relate), which did not produce a reported number.
-Scoring, from the repository root:
+The built run (`runs/graphiti-locomo-t1`: bundles as built and as scored, answers, metrics, writer cost) is in
+`graphiti_locomo_t1_run_2026-12-07.tar.gz` on the v2.0 release; extract it with `tar xzf … -C runs`. Scoring, from
+the repository root:
 
 ```bash
 cp runs/graphiti-locomo-t1/bundles.jsonl runs/graphiti-locomo-t1/bundles.original.jsonl
@@ -113,7 +128,7 @@ STREAM_ARGS="--combo plan=hybrid --combo plan=bounded,ann=hnsw --combo plan=summ
 |---|---|
 | LoCoMo accuracy: dense / hybrid / gold / whole history | 62.7 / 61.5 / 76.9 / 58.0 |
 | Mem0 (8B) vs dense; Mem0 (32B) vs dense | −1.8 [−4.3, +0.8]; +1.9 [−0.7, +4.4] |
-| Graphiti vs dense (LoCoMo) | 56.4; −6.3 [−8.9, −3.6] |
+| Graphiti vs dense (LoCoMo) | 56.4; −6.3 [−8.9, −3.7] |
 | A-Mem on LongMemEval_M-20 (20 histories) vs dense | 55.0 vs 70.0; −15.0 [−30.0, 0.0] |
 | LongMemEval_S: BM25 vs hybrid | −8.2 [−12.2, −4.2] |
 | AgentIR rule vs dense, turn recall@20 | LoCoMo −0.095 at 59.1% skipped; LongMemEval_S −0.078 at 53.2% |

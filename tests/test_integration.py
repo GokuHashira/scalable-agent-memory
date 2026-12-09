@@ -1,6 +1,6 @@
 """Post-midterm integration scaffolding tests (planner.md section 5).
 
-Covers: (a) the FIXED_PLAN_IMPL="g" swap registers g:p0..p5 and they satisfy the
+Covers: (a) the FIXED_PLAN_IMPL="alias" swap registers alias:p0..p5 and they satisfy the
 .retrieve interface; (b) the correct-based (V-labels) oracle; (c) the existing
 evidence-level oracle still works.
 """
@@ -11,21 +11,21 @@ from mem27 import registry
 from mem27.planner.schema import Note, Question, Bundle, Answer, write_jsonl
 
 
-# ---- (a) FIXED_PLAN_IMPL="g" registry swap ----
+# ---- (a) FIXED_PLAN_IMPL="alias" registry swap ----
 @pytest.fixture
-def g_impl():
-    """Activate the 'g' impl, restoring the ref registry afterwards."""
+def alias_impl():
+    """Activate the 'alias' impl, restoring the ref registry afterwards."""
     saved_impl = registry.FIXED_PLAN_IMPL
     registry.ensure_ref_retrievers()  # make sure originals exist to restore
     saved = {p: registry.get(p) for p in registry.FIXED_PLANS}
-    registry.FIXED_PLAN_IMPL = "g"
+    registry.FIXED_PLAN_IMPL = "alias"
     try:
         yield
     finally:
         registry.FIXED_PLAN_IMPL = saved_impl
         for p, inst in saved.items():          # un-alias ref:pK
             registry._REGISTRY[p] = inst
-        for g in [f"g:p{i}" for i in range(6)]:  # drop g:pK
+        for g in [f"alias:p{i}" for i in range(6)]:  # drop alias:pK
             registry._REGISTRY.pop(g, None)
 
 
@@ -44,57 +44,57 @@ def _tiny_index():
     return HistoryIndex(history_id="q", notes=notes, emb=emb)
 
 
-def test_g_impl_registers_and_retrieves(g_impl):
+def test_alias_impl_registers_and_retrieves(alias_impl):
     plans = registry.ensure_fixed_plans()
     assert plans == registry.FIXED_PLANS
-    g_ids = [f"g:p{i}" for i in range(6)]
-    for g in g_ids:
+    alias_ids = [f"alias:p{i}" for i in range(6)]
+    for g in alias_ids:
         assert g in registry.available()
     # ref:pK are aliased onto the same g instances (oracle/run_plan unchanged)
     for i in range(6):
-        assert registry.get(f"ref:p{i}") is registry.get(f"g:p{i}")
+        assert registry.get(f"ref:p{i}") is registry.get(f"alias:p{i}")
 
     idx = _tiny_index()
     qvec = np.array([1, 0, 0], dtype=np.float32)
-    for g in g_ids:
+    for g in alias_ids:
         r = registry.get(g).retrieve("hiking mountains", qvec, idx)
         assert hasattr(r, "indices") and hasattr(r, "scores") and hasattr(r, "trace")
         assert len(r.indices) == len(r.scores)
-        assert r.trace.get("impl") == "g-standin"
-    # delegated retrieval still ranks the relevant note first (dense g:p1)
-    assert registry.get("g:p1").retrieve("hiking mountains", qvec, idx).indices[0] == 0
+        assert r.trace.get("impl") == "alias-standin"
+    # delegated retrieval still ranks the relevant note first (dense alias:p1)
+    assert registry.get("alias:p1").retrieve("hiking mountains", qvec, idx).indices[0] == 0
 
 
 @pytest.fixture
-def gi_impl():
-    """Activate the genuinely-independent 'gi' impl, restoring ref afterwards."""
+def indep_impl():
+    """Activate the genuinely-independent 'indep' impl, restoring ref afterwards."""
     saved_impl = registry.FIXED_PLAN_IMPL
     registry.ensure_ref_retrievers()
     saved = {p: registry.get(p) for p in registry.FIXED_PLANS}
-    registry.FIXED_PLAN_IMPL = "gi"
+    registry.FIXED_PLAN_IMPL = "indep"
     try:
         yield
     finally:
         registry.FIXED_PLAN_IMPL = saved_impl
         for p, inst in saved.items():
             registry._REGISTRY[p] = inst
-        for g in [f"gi:p{i}" for i in range(6)]:
+        for g in [f"indep:p{i}" for i in range(6)]:
             registry._REGISTRY.pop(g, None)
 
 
-def test_gi_impl_swap_registers_independent_classes(gi_impl):
-    """planner §5 swap executed with the INDEPENDENT family: ref:pK alias onto gi:pK,
+def test_indep_impl_swap_registers_independent_classes(indep_impl):
+    """planner §5 swap executed with the INDEPENDENT family: ref:pK alias onto indep:pK,
     and the gi classes are standalone (not ref delegates)."""
     plans = registry.ensure_fixed_plans()
     assert plans == registry.FIXED_PLANS
     for i in range(6):
-        assert registry.get(f"ref:p{i}") is registry.get(f"gi:p{i}")
-    # gi plans are genuinely independent implementations (impl tag "gi", not "g-standin")
+        assert registry.get(f"ref:p{i}") is registry.get(f"indep:p{i}")
+    # gi plans are genuinely independent implementations (impl tag "indep", not "alias-standin")
     idx = _tiny_index()
     qvec = np.array([1, 0, 0], dtype=np.float32)
     for i in range(6):
         r = registry.get(f"ref:p{i}").retrieve("hiking mountains", qvec, idx)
-        assert r.trace.get("impl") == "gi"
+        assert r.trace.get("impl") == "indep"
         assert len(r.indices) == len(r.scores)
 
 
@@ -148,7 +148,7 @@ def test_correct_based_oracle(tmp_path):
     from mem27 import oracle
     ds = _write_dataset(tmp_path)
     runs = _write_runs(tmp_path)
-    # V-style answers: p0 correct on qa, p2 correct on qb (disagreement)
+    # evaluation-style answers: p0 correct on qa, p2 correct on qb (disagreement)
     answers = [
         Answer(question_id="qa", plan="ref:p0", answer="x",
                judge={"correct": 1, "judge_model": "standin", "raw": ""}),

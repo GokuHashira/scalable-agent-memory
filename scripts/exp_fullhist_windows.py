@@ -1,5 +1,5 @@
-"""E3: full-history window scaling. The most-recent-first full history packed at more caps than Slice V's
-2K / 16K, to split "evidence never entered the window" from "evidence entered but got drowned"
+"""E3: full-history window scaling. The most-recent-first full history packed at more caps than the gold-bundle
+script's 2K / 16K, to split "evidence never entered the window" from "evidence entered but got drowned"
 (metrics.json: acc_given_all_gold vs acc_given_gold_missing). Reuses scripts/gold_bundles.fullhist.
 
   python scripts/exp_fullhist_windows.py --data data/lme_s --caps 4096 8192 24576
@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__file__).resolve().parents[1])]
 
 from mem27.eval.common import NoteIndex, collect_env  # noqa: E402
-from mem27.vschema import Question, read_jsonl  # noqa: E402
+from mem27.records import Question, read_jsonl  # noqa: E402
 from scripts.gold_bundles import fullhist, write_run  # noqa: E402
 
 

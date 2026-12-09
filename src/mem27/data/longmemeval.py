@@ -28,7 +28,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Iterable, Iterator
 
-from mem27.vschema import Note, Question, write_jsonl
+from mem27.records import Note, Question, write_jsonl
 
 SALT = "mem27-v1"
 QUESTION_TYPES = [

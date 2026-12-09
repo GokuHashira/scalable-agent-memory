@@ -27,8 +27,8 @@ import torch.nn.functional as F
 sys.path[:0] = ["src", ".", "scripts"]
 from mem27.eval.common import NoteIndex  # noqa: E402
 from mem27.eval.embed import EmbCache  # noqa: E402
-from mem27.vschema import Question, read_jsonl  # noqa: E402
-from vref_retrieve import rrf, tok  # noqa: E402
+from mem27.records import Question, read_jsonl  # noqa: E402
+from harness_ref_retrieve import rrf, tok  # noqa: E402
 
 PROMPT = ("Here are numbered excerpts from a person's past conversations, each with its date and speaker.\n\n"
           "{excerpts}\n\n")

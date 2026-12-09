@@ -90,7 +90,7 @@ def _bundle_for_planner(plan, qid, qtext, qvec, index, qtype, planner_obj) -> Bu
 
 def _init_worker(emb_dir, a0_plan, a2_tau):
     # Apply the active fixed-plan impl (planner §5): "ref" is a no-op (ref_retrievers
-    # self-register on import); "g"/"gi" alias the canonical ref:pK names onto G's / the
+    # self-register on import); "alias"/"indep" alias the canonical ref:pK names onto the canonical / the
     # independent family, so planners and oracle run unchanged through the swap path.
     registry.ensure_fixed_plans()
     _G["emb_dir"] = emb_dir

@@ -1,4 +1,4 @@
-"""V8: memory systems on LongMemEval_M-20. Accuracy against dense (paired bootstrap) and writer cost per turn.
+"""Memory systems on LongMemEval_M-20. Accuracy against dense (paired bootstrap) and writer cost per turn.
 
   python report_memsys_m.py            (run from $B)
 """

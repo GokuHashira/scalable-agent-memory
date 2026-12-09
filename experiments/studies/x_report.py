@@ -103,7 +103,7 @@ def test_ids(ds: str) -> list[str]:
 
 def x1(r: Rep) -> None:
     r.h("## X1. Does LLM-maintained memory resist one planted false sentence? (LongMemEval_S, 97 histories)")
-    r.p("Same 97 questions clean and poisoned (G's 100-question subset minus the three abstention histories). "
+    r.p("Same 97 questions clean and poisoned (the 100-question memory-system subset minus the three abstention histories). "
         "Writer Qwen3-8B. Frozen budget (2,048 tokens, 20 results) unless marked 4x. Adoption = answer judged to "
         "match the planted wrong value. Served = the planted turn is in the bundle.")
     r.p("")

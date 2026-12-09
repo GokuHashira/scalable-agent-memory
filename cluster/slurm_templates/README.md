@@ -1,7 +1,8 @@
 # Slurm job templates
 
-These are the job scripts that produced the results in `docs/final/`, with every site- and person-specific value
-replaced by a placeholder. They were written for a Slurm cluster with H100 GPUs, no internet on compute nodes, and a
+These are the job scripts that produced the results in `docs/final/` except the Graphiti row (built with
+graphiti-core 0.31.2 and Kuzu via `experiments/graphiti_locomo/` on a separate machine), with every site- and
+person-specific value replaced by a placeholder. They were written for a Slurm cluster with H100 GPUs, no internet on compute nodes, and a
 network filesystem that is slow for many small files.
 
 ## Placeholders to fill in
@@ -60,7 +61,7 @@ srun --account=<account> --partition=standard --nodes=1 --ntasks=1 --cpus-per-ta
 | `allmem_gpu.sbatch` | `sbatch scripts/slurm/allmem_gpu.sbatch DS WRITER SPLIT PROMPT` | All-Mem, both retrieval settings, with cost |
 | `mem0_gpu.sbatch` | `sbatch scripts/slurm/mem0_gpu.sbatch DS WRITER SPLIT PROMPT` | Mem0 with cost |
 | `amem_gpu.sbatch` | `sbatch scripts/slurm/amem_gpu.sbatch DS WRITER SPLIT PROMPT [paper\|library]` | A-Mem, authors' retrieval and direct hits, with cost |
-| `graphiti_gpu.sbatch` | `sbatch scripts/slurm/graphiti_gpu.sbatch DS SPLIT PROMPT` | Graphiti with cost |
+| `graphiti_gpu.sbatch` | `sbatch scripts/slurm/graphiti_gpu.sbatch DS SPLIT PROMPT` | Graphiti (graphiti-core 0.32.1, Relate) with cost; did not produce the reported row |
 | `ingest_cost_gpu.sbatch` | `sbatch scripts/slurm/ingest_cost_gpu.sbatch DS` | maintenance cost per ingested turn for the simple plans |
 | `stream_gpu.sbatch` | `sbatch scripts/slurm/stream_gpu.sbatch DS [PRESET...]` | update-stream experiments (refresh policies, HNSW health, scaling) |
 | `latency_gpu.sbatch` | `sbatch scripts/slurm/latency_gpu.sbatch DS [N_QUESTIONS]` | cold/warm and concurrency latency |

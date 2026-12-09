@@ -59,7 +59,7 @@ is +1.9 [−0.7, +4.4], which includes zero, so it is not significantly better t
 | Question-time LLM | Query expansion plus reranking adds +2.9 on LoCoMo (not significant after correction) and +4.5 [+0.5, +8.5] on LongMemEval questions with million-token histories. |
 | Robustness | One planted false sentence halves accuracy (77.1 → 42.8 for dense). Mem0 loses less, but is still not significantly better than dense once poisoned. |
 | Routing | The AgentIR BM25-margin rule skips 53–59% of query encodings but loses 8–10 points of turn recall. |
-| Scale and freshness | Without an LLM, an update costs about 17 ms from 10K to 1M notes; exact search slows from 17.5 to 151 ms per query while HNSW stays near 20 ms; storage is about 5 KB per note. Deferring summary refresh halves maintenance work. |
+| Scale and freshness | Without an LLM, an update costs about 17 ms from 10K to 1M notes; exact search slows from 17.5 to 151 ms per query while HNSW stays near 20 ms; the embedding matrix takes about 4 KB per note (3.9 GB at 1M notes). Deferring summary refresh halves maintenance work. |
 
 <details>
 <summary><b>More figures: scaling and routing</b></summary>
@@ -126,6 +126,7 @@ allmem/, graphiti/   external memory-system code used by the baselines
 configs/             retrieval, plan, reader and judge settings
 scripts/             command-line entry points (figures, tables, demo)
 experiments/studies/ scripts for the second-cluster studies
+experiments/graphiti_locomo/  adapter and run scripts for the reported Graphiti row
 cluster/             Slurm job templates with CPU pre-tests
 docs/                final results, studies, reproduction notes, midterm
 report/              the written report

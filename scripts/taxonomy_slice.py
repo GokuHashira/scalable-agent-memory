@@ -1,4 +1,4 @@
-"""Slice V failure taxonomy for retriever-free bundles (gold / random / fullhist): rule labels for every wrong answer,
+"""Failure taxonomy for retriever-free bundles (gold / random / fullhist): rule labels for every wrong answer,
 a seeded sample for hand tagging, counts per category, and agreement with hand labels.
 
 Categories (first match wins):
@@ -25,7 +25,7 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__file__).resolve().parents[1])]
 
-from mem27.vschema import iter_jsonl, session_of  # noqa: E402
+from mem27.records import iter_jsonl, session_of  # noqa: E402
 from scripts.reproduce_table import to_md  # noqa: E402
 
 CATS = ["judge-disagreement", "wrong-version", "truncation", "missing-evidence", "reader-error"]

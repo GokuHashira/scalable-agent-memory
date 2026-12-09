@@ -23,7 +23,7 @@ from mem27.eval.common import write_json  # noqa: E402
 from mem27.eval.embed import EmbCache  # noqa: E402
 from mem27.eval.freshness import synth_freshness  # noqa: E402
 from mem27.eval.ref_dense import RefDense, RefHybrid  # noqa: E402
-from mem27.vschema import RetrievalRequest, iter_jsonl, write_jsonl  # noqa: E402
+from mem27.records import RetrievalRequest, iter_jsonl, write_jsonl  # noqa: E402
 
 VARIANTS = {
     "plain": dict(version_filter="none", recency_boost=0.0),

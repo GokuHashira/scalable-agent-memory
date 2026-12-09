@@ -16,7 +16,7 @@ import numpy as np
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "src"), str(Path(__file__).resolve().parents[1])]
 
 from mem27.eval.bootstrap import paired_bootstrap  # noqa: E402
-from mem27.vschema import iter_jsonl  # noqa: E402
+from mem27.records import iter_jsonl  # noqa: E402
 
 R = Path("runs")
 E1 = ["base", "hard_4k_last", "hard_4k_first", "hard_16k_last", "hard_16k_first", "easy_4k_last", "easy_16k_last"]

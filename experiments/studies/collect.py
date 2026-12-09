@@ -85,7 +85,7 @@ def main() -> None:
     for r, m in M.items():
         by_ds[m["dataset"]].append(r)
 
-    lines = ["# Nexus results (V)", "", "Frozen setup: Qwen3-Embedding-0.6B, Qwen3-8B reader (non-thinking, greedy), "
+    lines = ["# Second-cluster results", "", "Frozen setup: Qwen3-Embedding-0.6B, Qwen3-8B reader (non-thinking, greedy), "
              "gpt-oss-20b judge (reasoning low), 2,048 tokens / 20 results. Accuracy over all judged questions of "
              "the run; differences are paired bootstrap 95% CIs against the reference row.", ""]
     summary = {}

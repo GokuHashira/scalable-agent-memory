@@ -122,7 +122,7 @@ def compare(runs: list[str], ref: str, metrics: list[str], split: str = "test", 
 def oracle_run(runs: list[str], metric: str = "correct", cost: str = "total_tokens",
                metrics_name: str = "metrics.json") -> dict[str, dict]:
     """Per-question oracle over runs: cheapest run whose `metric` is 1 (else cheapest overall).
-    Helper for K's PLAN-04 oracle-gap analysis; returns rows usable by paired_bootstrap."""
+    Helper for the planner's PLAN-04 oracle-gap analysis; returns rows usable by paired_bootstrap."""
     all_rows = {Path(r).name: load_rows(r, metrics_name) for r in runs}
     qids = set.intersection(*(set(v) for v in all_rows.values()))
     out = {}

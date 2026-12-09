@@ -1,19 +1,19 @@
-# STAND-IN GENERATOR -- NOT V's real data. Replace the output with V's answers.jsonl.
+# STAND-IN GENERATOR -- NOT real reader output. Replace the output with the evaluation pipeline's answers.jsonl.
 """Generate a STAND-IN answers.jsonl so the correct-based oracle (oracle.py
---labels) can be exercised end-to-end before V's real deliverable exists
+--labels) can be exercised end-to-end before the evaluation pipeline's real answers exist
 (planner.md section 0: build your own stand-ins, don't wait on anyone).
 
 For each fixed plan's bundle over the chosen split we synthesize one Answer row
-(V's schema: {question_id, plan, answer, judge{correct, judge_model, raw}}).
+(the evaluation schema: {question_id, plan, answer, judge{correct, judge_model, raw}}).
 ``judge.correct`` is a seeded, deterministic function of retrieval quality:
 correct tracks "a gold note landed in the bundle's top-5" with 90% fidelity
 (10% of the time the label is flipped), so better retrieval -> more correct.
 
-INTEGRATION (post-midterm): delete this and point oracle.py --labels at V's real
-``answers.jsonl`` (and --dataset at V's data/lme_s). The file emitted here is a
+INTEGRATION (post-midterm): delete this and point oracle.py --labels at the real
+``answers.jsonl`` (and --dataset at the evaluation pipeline's data/lme_s). The file emitted here is a
 stand-in ONLY; its docstring/first-line comment flag that.
 
-    python -m mem27.planner.make_v_standin \
+    python -m mem27.planner.make_standin_answers \
         --dataset data/lme_s_k --runs 'runs/ref_p*_lme_s_k_seed0_warm' \
         --split test --out runs/analysis/answers_standin.jsonl
 """
