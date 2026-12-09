@@ -65,6 +65,7 @@ sbatch scripts/slurm/eval_gpu.sbatch <ds> configs/prompts/<reader_locomo.txt|rea
 | `stream_results.md` | `stream_gpu.sbatch` (below) | generate the eight `data/synth_*` streams first (CPU, commands in [provenance](docs/reproduce/provenance.md#synthetic-update-streams)), then `python scripts/stream_report.py --runs runs/stream-synth_*/* --data data/synth_* --out <prefix>` |
 | `latency_{locomo,lme_s}.md` | `sbatch scripts/slurm/latency_gpu.sbatch locomo` and `lme_s 100` | copies of `runs/latency-<ds>/latency.md` |
 | `figs/` | — | `python scripts/figs/make_figures.py --out <dir>` |
+| report figures 6–12 (`report/fig6_*`…`fig12_*`) | — | `python scripts/figs/make_report_figs.py --runs runs --out <dir> --graphiti runs/graphiti-locomo-t1` |
 
 Per-type and "answerable only" columns in `locomo_results.md` and `lme_s_results.md` come straight from each run's
 `metrics.json` (`per_type`, and `per_question` filtered on `split` and `abstention`). The whole-history LoCoMo bundle
